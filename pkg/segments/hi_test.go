@@ -214,4 +214,60 @@ func TestForHI(t *testing.T) {
 		require.Equal(t, 0, read)
 	})
 
+	t.Run("hi segment with twelve codes", func(t *testing.T) {
+		seg := NewHI(nil)
+
+		in := "HI*ABF:A1*ABF:A2*ABF:A3*ABF:A4*ABF:A5*ABF:A6*ABF:A7*ABF:A8*ABF:A9*ABF:A10*ABF:A11*ABF:A12~"
+		read, err := seg.Parse(in)
+		require.NoError(t, err)
+		require.Equal(t, len(in), read)
+		require.Equal(t, in, seg.String())
+		require.NoError(t, seg.Validate(nil))
+
+		for i, code := range []string{"A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12"} {
+			value := seg.GetFieldByIndex(util.GetFormattedIndex(i + 1))
+			if i == 0 {
+				require.Equal(t, code, value.(HealthCareCode).Code)
+			} else {
+				require.Equal(t, code, value.(*HealthCareCode).Code)
+			}
+		}
+
+		seg = NewHI(nil)
+		in = "HI*ABF:A1*ABF:A2*ABF:A3*ABF:A4*ABF:A5*ABF:A6*ABF:A7*ABF:A8*ABF:A9~"
+		read, err = seg.Parse(in)
+		require.NoError(t, err)
+		require.Equal(t, len(in), read)
+		require.Equal(t, in, seg.String())
+
+		// A segment has no more than twelve codes
+		seg = NewHI(nil)
+		in = "HI*ABF:A1*ABF:A2*ABF:A3*ABF:A4*ABF:A5*ABF:A6*ABF:A7*ABF:A8*ABF:A9*ABF:A10*ABF:A11*ABF:A12*ABF:A13~"
+		read, err = seg.Parse(in)
+		require.Error(t, err)
+		require.Equal(t, "hi segment can't parse all input data", err.Error())
+		require.Equal(t, 0, read)
+
+		// The rule of the ninth to twelfth codes is used
+		rule := rules.ElementSetRule{
+			"12": {
+				Mask: rules.MASK_OPTIONAL,
+				Composite: rules.ElementSetRule{
+					"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"ABF"}},
+				},
+			},
+		}
+		seg = NewHI(&rule)
+		in = "HI*ABF:A1*ABF:A2*ABF:A3*ABF:A4*ABF:A5*ABF:A6*ABF:A7*ABF:A8*ABF:A9*ABF:A10*ABF:A11*ABF:A12~"
+		read, err = seg.Parse(in)
+		require.NoError(t, err)
+		require.Equal(t, len(in), read)
+		require.NoError(t, seg.Validate(nil))
+
+		seg.GetFieldByIndex("12").(*HealthCareCode).TypeCode = "BK"
+		err = seg.Validate(nil)
+		require.Error(t, err)
+		require.Contains(t, err.Error(), "hi's element (12) has invalid value")
+	})
+
 }

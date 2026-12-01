@@ -11,6 +11,7 @@ IMPROVEMENTS
 BUG FIXES
 
 - rules: correct the names of the `rule_5010_835` and `rule_4010_837I` rules
+- segments: an HI segment has up to twelve codes
 
 ## v0.1.1 (Released 2026-09-25)
 
