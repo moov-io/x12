@@ -7,6 +7,7 @@ package segments
 import (
 	"testing"
 
+	"github.com/moov-io/x12/pkg/rules"
 	"github.com/moov-io/x12/pkg/util"
 	"github.com/stretchr/testify/require"
 )
@@ -361,4 +362,17 @@ func TestForCreateSegment(t *testing.T) {
 	require.NoError(t, err)
 	require.NotNil(t, seg)
 	require.Equal(t, "TXI", util.GetStructName(seg))
+}
+
+func TestElementCompositeString(t *testing.T) {
+	var e Element
+
+	// A composite which is absent is written as an empty element
+	require.Equal(t, "*10800.00~", e.CompositeString("10800.00~", rules.MASK_OPTIONAL, "*", "~", nil))
+	require.Equal(t, "", e.CompositeString("", rules.MASK_OPTIONAL, "*", "~", nil))
+	require.Equal(t, "~", e.CompositeString("", rules.MASK_REQUIRED, "*", "~", nil))
+
+	require.Equal(t, "HC:99284*10800.00~", e.CompositeString("10800.00~", rules.MASK_OPTIONAL, "*", "~", "HC:99284"))
+	require.Equal(t, "HC:99284~", e.CompositeString("", rules.MASK_OPTIONAL, "*", "~", "HC:99284"))
+	require.Equal(t, "", e.CompositeString("", rules.MASK_NOTUSED, "*", "~", "HC:99284"))
 }
