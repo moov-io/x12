@@ -567,3 +567,318 @@ func TestRule_PatientsRejects(t *testing.T) {
 		})
 	}
 }
+
+// otherPayer returns loops 2320, 2330A and 2330B of a claim: another payer, which has paid, with its
+// responsibility (SBR01) for the claim.
+func otherPayer(responsibility, payer string, claimLevel ...string) []string {
+	return join(
+		[]string{"SBR*" + responsibility + "*18*GRP1******CI"},
+		claimLevel,
+		[]string{
+			"OI***Y***Y",
+			"NM1*IL*1*SMITH****MI*W1234",
+			"NM1*PR*2*OTHER PAYER*****PI*" + payer,
+		})
+}
+
+func TestRule_OtherPayers(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	// Loop 2320 follows the last provider of the claim, loop 2430 the date of the line
+	// The claim goes to the secondary payer after the primary payer (loop 2320) has paid
+	claimWith := func(claimLevel ...string) []string {
+		secondary := replace(t, body, "SBR*P*18*", 1, "SBR*S*18*******CI")
+		return after(t, secondary, "N4*SOMEWHERE*", 1, otherPayer("P", "PAYER2", claimLevel...)...)
+	}
+	// With a second payer which has paid, the claim goes to the tertiary payer
+	tertiary := func(body []string) []string {
+		return replace(t, body, "SBR*S*18*******CI", 1, "SBR*T*18*******CI")
+	}
+
+	cases := []struct {
+		name     string
+		body     []string
+		expected map[string]int
+	}{
+		{
+			name: "other payer without adjustments",
+			body: claimWith(),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/SBR":       1,
+				"2000A/2000B/2300/2320/CAS":       0,
+				"2000A/2000B/2300/2320/OI":        1,
+				"2000A/2000B/2300/2320/2330A/NM1": 1,
+				"2000A/2000B/2300/2320/2330B/NM1": 1,
+			},
+		},
+		{
+			name: "one claim adjustment",
+			body: claimWith("CAS*PR*1*50"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/CAS": 1,
+			},
+		},
+		{
+			name: "two claim adjustments",
+			body: claimWith("CAS*PR*1*50", "CAS*CO*45*100"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/CAS": 2,
+			},
+		},
+		{
+			name: "five claim adjustments, the first with six reasons",
+			body: claimWith(
+				"CAS*PR*1*50*1*2*10*1*3*5*1*4*1*1*5*2*1*6*3*1",
+				"CAS*CO*45*100",
+				"CAS*OA*23*20",
+				"CAS*PI*97*5",
+				"CAS*CR*94*1"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/CAS": 5,
+			},
+		},
+		{
+			name: "remaining patient liability",
+			body: claimWith("AMT*EAF*60"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/AMT": 1,
+			},
+		},
+		{
+			name: "payer paid, non-covered and remaining patient liability amounts",
+			body: claimWith("CAS*PR*1*50", "CAS*CO*45*100", "AMT*D*300", "AMT*A8*20", "AMT*EAF*60"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/CAS": 2,
+				"2000A/2000B/2300/2320/AMT": 3,
+				"2000A/2000B/2300/2320/OI":  1,
+			},
+		},
+		{
+			name: "payer paid amount and remaining patient liability",
+			body: claimWith("AMT*D*300", "AMT*EAF*60"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/AMT": 2,
+			},
+		},
+		{
+			name: "two other payers, each with two claim adjustments",
+			body: after(t, tertiary(claimWith("CAS*PR*1*50", "CAS*CO*45*100", "AMT*D*300")), "NM1*PR*2*OTHER PAYER*", 1,
+				otherPayer("S", "PAYER3", "CAS*PR*2*10", "CAS*OA*23*300", "AMT*D*40", "AMT*EAF*10")...),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/SBR":       2,
+				"2000A/2000B/2300/2320/CAS":       4,
+				"2000A/2000B/2300/2320/AMT":       3,
+				"2000A/2000B/2300/2320/2330B/NM1": 2,
+				"2000A/2000B/2300/2400/LX":        11,
+			},
+		},
+		{
+			name: "line adjudication with one adjustment",
+			body: after(t, claimWith(), "DTP*472*", 1,
+				"SVD*PAYER2*20*HC<87086**1",
+				"CAS*CO*45*11.96",
+				"DTP*573*D8*20070120"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2400/2430/SVD": 1,
+				"2000A/2000B/2300/2400/2430/CAS": 1,
+				"2000A/2000B/2300/2400/2430/DTP": 1,
+			},
+		},
+		{
+			name: "line adjudication with two adjustments",
+			body: after(t, claimWith(), "DTP*472*", 1,
+				"SVD*PAYER2*20*HC<87086**1",
+				"CAS*CO*45*6.96",
+				"CAS*PR*1*5",
+				"DTP*573*D8*20070120",
+				"AMT*EAF*5"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2400/2430/SVD": 1,
+				"2000A/2000B/2300/2400/2430/CAS": 2,
+				"2000A/2000B/2300/2400/2430/AMT": 1,
+			},
+		},
+		{
+			name: "line adjudication with five adjustments",
+			body: after(t, claimWith(), "DTP*472*", 1,
+				"SVD*PAYER2*20*HC<87086**1",
+				"CAS*CO*45*2.96*1*253*1*1",
+				"CAS*PR*1*5",
+				"CAS*OA*23*1",
+				"CAS*PI*97*1",
+				"CAS*CR*94*1",
+				"DTP*573*D8*20070120"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2400/2430/CAS": 5,
+			},
+		},
+		{
+			name: "two line adjudications on one line",
+			body: after(t, after(t, tertiary(claimWith("AMT*D*20")), "NM1*PR*2*OTHER PAYER*", 1, otherPayer("S", "PAYER3", "AMT*D*5")...),
+				"DTP*472*", 1,
+				"SVD*PAYER2*20*HC<87086**1",
+				"CAS*CO*45*6.96",
+				"CAS*PR*1*5",
+				"DTP*573*D8*20070120",
+				"AMT*EAF*5",
+				"SVD*PAYER3*5*HC<87086**1",
+				"CAS*OA*23*26.96",
+				"DTP*573*D8*20070125"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2320/SBR":      2,
+				"2000A/2000B/2300/2400/LX":       11,
+				"2000A/2000B/2300/2400/2430/SVD": 2,
+				"2000A/2000B/2300/2400/2430/CAS": 3,
+				"2000A/2000B/2300/2400/2430/DTP": 2,
+				"2000A/2000B/2300/2400/2430/AMT": 1,
+			},
+		},
+		{
+			name: "line adjudications on two lines",
+			body: after(t, after(t, claimWith(), "DTP*472*", 2,
+				"SVD*PAYER2*100*HC<97530<<<<<THERAPY**3",
+				"CAS*CO*45*74",
+				"DTP*573*D8*20070120"),
+				"DTP*472*", 1,
+				"SVD*PAYER2*20*HC<87086**1",
+				"CAS*CO*45*11.96",
+				"DTP*573*D8*20070120"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2400/2430/SVD": 2,
+				"2000A/2000B/2300/2400/LX":       11,
+			},
+		},
+	}
+
+	// Fifteen line adjudications on one line
+	fifteen := claimWith()
+	for i := 15; i >= 1; i-- {
+		fifteen = after(t, fifteen, "DTP*472*", 1,
+			fmt.Sprintf("SVD*PAYER%d*1*HC<87086**1", i),
+			"CAS*CO*45*1",
+			"CAS*PR*1*1",
+			"DTP*573*D8*20070120")
+	}
+	cases = append(cases, struct {
+		name     string
+		body     []string
+		expected map[string]int
+	}{
+		name: "fifteen line adjudications on one line",
+		body: fifteen,
+		expected: map[string]int{
+			"2000A/2000B/2300/2400/2430/SVD": 15,
+			"2000A/2000B/2300/2400/2430/CAS": 30,
+			"2000A/2000B/2300/2400/LX":       11,
+		},
+	})
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := build(t, tc.body)
+
+			f, err := parse(raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, f.String())
+
+			paths := transactionPaths(t, f)
+			require.Len(t, paths, len(tc.body))
+			for path, n := range tc.expected {
+				require.Equal(t, n, count(paths, path), path)
+			}
+		})
+	}
+}
+
+func TestRule_OtherPayersRejects(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	// The claim goes to the secondary payer after the primary payer (loop 2320) has paid
+	claimWith := func(claimLevel ...string) []string {
+		secondary := replace(t, body, "SBR*P*18*", 1, "SBR*S*18*******CI")
+		return after(t, secondary, "N4*SOMEWHERE*", 1, otherPayer("P", "PAYER2", claimLevel...)...)
+	}
+	lineWith := func(adjudication ...string) []string {
+		return after(t, claimWith(), "DTP*472*", 1, adjudication...)
+	}
+
+	// The file is valid before it is changed
+	_, err := parse(build(t, lineWith("SVD*PAYER2*20*HC<87086**1", "CAS*CO*45*11.96", "DTP*573*D8*20070120")))
+	require.NoError(t, err)
+
+	cases := []struct {
+		name string
+		body []string
+	}{
+		{
+			name: "six claim adjustments",
+			body: claimWith(
+				"CAS*PR*1*50*1*2*10*1*3*5*1*4*1*1*5*2*1*6*3*1",
+				"CAS*CO*45*100", "CAS*OA*23*20", "CAS*PI*97*5", "CAS*CR*94*1", "CAS*PR*2*1"),
+		},
+		{
+			name: "claim adjustment with an unknown group code",
+			body: claimWith("CAS*ZZ*1*50"),
+		},
+		{
+			name: "claim adjustment after the amounts",
+			body: claimWith("AMT*D*300", "CAS*PR*1*50"),
+		},
+		{
+			name: "amount the other payer loop does not have",
+			body: claimWith("AMT*F5*10"),
+		},
+		{
+			name: "four amounts",
+			body: claimWith("AMT*D*300", "AMT*A8*20", "AMT*EAF*60", "AMT*D*1"),
+		},
+		{
+			name: "six line adjustments",
+			body: lineWith("SVD*PAYER2*20*HC<87086**1",
+				"CAS*PR*1*1", "CAS*CO*45*1", "CAS*OA*23*1", "CAS*PI*97*1", "CAS*CR*94*1", "CAS*PR*2*1",
+				"DTP*573*D8*20070120"),
+		},
+		{
+			name: "line adjustment with an unknown group code",
+			body: lineWith("SVD*PAYER2*20*HC<87086**1", "CAS*ZZ*45*11.96", "DTP*573*D8*20070120"),
+		},
+		{
+			name: "line adjudication without a date",
+			body: lineWith("SVD*PAYER2*20*HC<87086**1", "CAS*CO*45*11.96"),
+		},
+		{
+			name: "second line adjudication without a date",
+			body: lineWith("SVD*PAYER2*20*HC<87086**1", "CAS*CO*45*11.96", "DTP*573*D8*20070120",
+				"SVD*PAYER3*5*HC<87086**1", "CAS*OA*23*26.96"),
+		},
+		{
+			// Each line adjudication starts with the SVD which names its payer
+			name: "second line adjudication without SVD",
+			body: lineWith("SVD*PAYER2*20*HC<87086**1", "CAS*CO*45*11.96", "DTP*573*D8*20070120",
+				"CAS*OA*23*26.96", "DTP*573*D8*20070125"),
+		},
+		{
+			name: "line adjustment after the date",
+			body: lineWith("SVD*PAYER2*20*HC<87086**1", "DTP*573*D8*20070120", "CAS*CO*45*11.96"),
+		},
+	}
+
+	// Sixteen line adjudications on one line
+	sixteen := claimWith()
+	for i := 16; i >= 1; i-- {
+		sixteen = after(t, sixteen, "DTP*472*", 1,
+			fmt.Sprintf("SVD*PAYER%d*1*HC<87086**1", i),
+			"DTP*573*D8*20070120")
+	}
+	cases = append(cases, struct {
+		name string
+		body []string
+	}{name: "sixteen line adjudications on one line", body: sixteen})
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := parse(build(t, tc.body))
+			require.Error(t, err)
+		})
+	}
+}
