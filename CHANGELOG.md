@@ -22,6 +22,7 @@ BUG FIXES
 - cmd/x12: `describe_file` reads the segment terminator from the ISA segment, so it detects the rule of a file with a newline terminator and parses the file with that terminator; an ISA segment that is not fixed width keeps the default `~` terminator (#65)
 - file: an interchange larger than 64 KiB is read; it was dropped, and `Parse` returned no error. `Parse` also returns read errors
 - rules: a 5010 835 has any number of PLB segments, with or without claims; a second PLB was rejected
+- rules: loop 2400 of the 5010 837P rule carries the segments which follow the dates (QTY, CN1, REF, AMT, NTE and HCP), so a service line with a line item control number (`REF*6R`) is accepted
 
 ## v0.1.1 (Released 2026-09-25)
 

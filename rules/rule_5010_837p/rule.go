@@ -1824,6 +1824,109 @@ var L2400Rule = rules.SegmentSetRule{
 			"02": {AcceptValues: []string{"D8"}},
 		},
 	},
+	// One entry for the two QTY segments the guide lists at this position, in any order:
+	//   Ambulance Patient Count (QTY01 PT): optional, max 1
+	//   Obstetric Anesthesia Additional Units (QTY01 FL): optional, max 1
+	// The guide has MEA (Test Result, optional, max 5) after QTY: this library has no MEA segment.
+	17: rules.SegmentRule{
+		Name:        "QTY",
+		Description: "AMBULANCE PATIENT COUNT, OBSTETRIC ANESTHESIA ADDITIONAL UNITS - 2400",
+		RepeatCount: 2,
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"PT", "FL"}},
+			"02": {Mask: rules.MASK_REQUIRED},
+			"03": {Mask: rules.MASK_NOTUSED},
+			"04": {Mask: rules.MASK_NOTUSED},
+		},
+	},
+	18: rules.SegmentRule{
+		Name:        "CN1",
+		Description: "CONTRACT INFORMATION - 2400",
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"01", "02", "03", "04", "05", "06", "09"}},
+			"02": {Mask: rules.MASK_OPTIONAL},
+			"03": {Mask: rules.MASK_OPTIONAL},
+			"04": {Mask: rules.MASK_OPTIONAL},
+			"05": {Mask: rules.MASK_OPTIONAL},
+			"06": {Mask: rules.MASK_OPTIONAL},
+		},
+	},
+	// One entry for the nine REF segments the guide lists at this position, in any order
+	// (all optional; 7 with max 1 and two with max 5, so 17 in all):
+	//   Repriced Line Item Reference Number (REF01 9B): max 1
+	//   Adjusted Repriced Line Item Reference Number (REF01 9D): max 1
+	//   Prior Authorization (REF01 G1): max 5
+	//   Line Item Control Number (REF01 6R): max 1
+	//   Mammography Certification Number (REF01 EW): max 1
+	//   Clinical Laboratory Improvement Amendment (CLIA) Number (REF01 X4): max 1
+	//   Referring Clinical Laboratory Improvement Amendment (CLIA) Facility Identification (REF01 F4): max 1
+	//   Immunization Batch Number (REF01 BT): max 1
+	//   Referral Number (REF01 9F): max 5
+	// The guide allows REF04 on G1 and 9F to name another payer: the REF segment has no REF04 yet.
+	19: rules.SegmentRule{
+		Name:        "REF",
+		Description: "LINE ITEM REFERENCE IDENTIFICATION - 2400",
+		RepeatCount: 17,
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"9B", "9D", "G1", "6R", "EW", "X4", "F4", "BT", "9F"}},
+			"02": {Mask: rules.MASK_REQUIRED},
+			"03": {Mask: rules.MASK_NOTUSED},
+		},
+	},
+	// One entry for the two AMT segments the guide lists at this position, in any order:
+	//   Sales Tax Amount (AMT01 T): optional, max 1
+	//   Postage Claimed Amount (AMT01 F4): optional, max 1
+	// The guide has K3 (File Information, optional, max 10) after AMT: this library has no K3 segment.
+	20: rules.SegmentRule{
+		Name:        "AMT",
+		Description: "SALES TAX AMOUNT, POSTAGE CLAIMED AMOUNT - 2400",
+		RepeatCount: 2,
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"T", "F4"}},
+			"02": {Mask: rules.MASK_REQUIRED},
+			"03": {Mask: rules.MASK_NOTUSED},
+		},
+	},
+	// One entry for the two NTE segments the guide lists at this position, in any order:
+	//   Line Note (NTE01 ADD, DCP): optional, max 1
+	//   Third Party Organization Notes (NTE01 TPO): optional, max 1
+	// The guide has PS1 (Purchased Service Information, optional, max 1) after NTE: this library has no PS1 segment.
+	21: rules.SegmentRule{
+		Name:        "NTE",
+		Description: "LINE NOTE, THIRD PARTY ORGANIZATION NOTES - 2400",
+		RepeatCount: 2,
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"ADD", "DCP", "TPO"}},
+			"02": {Mask: rules.MASK_REQUIRED},
+		},
+	},
+	22: rules.SegmentRule{
+		Name:        "HCP",
+		Description: "LINE PRICING/REPRICING INFORMATION - 2400",
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"00", "01", "02", "03", "04", "05", "07", "08", "09", "10", "11", "12", "13", "14"}},
+			"02": {Mask: rules.MASK_REQUIRED},
+			"03": {Mask: rules.MASK_OPTIONAL},
+			"04": {Mask: rules.MASK_OPTIONAL},
+			"05": {Mask: rules.MASK_OPTIONAL},
+			"06": {Mask: rules.MASK_OPTIONAL},
+			"07": {Mask: rules.MASK_OPTIONAL},
+			"08": {Mask: rules.MASK_NOTUSED},
+			"09": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"ER", "HC", "IV", "WK"}},
+			"10": {Mask: rules.MASK_OPTIONAL},
+			"11": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"MJ", "UN"}},
+			"12": {Mask: rules.MASK_OPTIONAL},
+			"13": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"T1", "T2", "T3", "T4", "T5", "T6"}},
+			"14": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"1", "2", "3", "4", "5"}},
+			"15": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"1", "2", "3", "4", "5", "6"}},
+		},
+	},
 }
 
 var L2410Rule = rules.SegmentSetRule{
