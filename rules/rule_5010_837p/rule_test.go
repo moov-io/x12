@@ -882,3 +882,209 @@ func TestRule_OtherPayersRejects(t *testing.T) {
 		})
 	}
 }
+
+func TestRule_Attachments(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	// Every report type of the guide, on the claim and on the line
+	for _, code := range []string{"03", "04", "05", "06", "07", "08", "09", "10", "11", "13", "15", "21", "A3", "A4", "AM", "AS", "B2", "B3", "B4", "BR", "BS", "BT", "CB", "CK", "CT", "D2", "DA", "DB", "DG", "DJ", "DS", "EB", "HC", "HR", "I5", "IR", "LA", "M1", "MT", "NN", "OB", "OC", "OD", "OE", "OX", "OZ", "P4", "P5", "PE", "PN", "PO", "PQ", "PY", "PZ", "RB", "RR", "RT", "RX", "SG", "V5", "XP"} {
+		pwk := "PWK*" + code + "*EL***AC*CONTROL1"
+
+		raw := build(t, after(t, after(t, body, "CLM*", 1, pwk), "SV1*", 1, pwk))
+
+		f, err := parse(raw)
+		require.NoError(t, err, code)
+		require.Equal(t, raw, f.String(), code)
+
+		paths := transactionPaths(t, f)
+		require.Equal(t, 1, count(paths, "2000A/2000B/2300/PWK"), code)
+		require.Equal(t, 1, count(paths, "2000A/2000B/2300/2400/PWK"), code)
+	}
+
+	// "R" is not a report type
+	_, err := parse(build(t, after(t, body, "CLM*", 1, "PWK*R*EL***AC*CONTROL1")))
+	require.Error(t, err)
+	_, err = parse(build(t, after(t, body, "SV1*", 1, "PWK*R*EL***AC*CONTROL1")))
+	require.Error(t, err)
+}
+
+func TestRule_RenderingProvider(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	// The rendering provider of the first claim has one secondary identifier
+	require.Equal(t, "REF*G2*00228498B", body[index(t, body, "NM1*82*", 1)+1])
+
+	cases := []struct {
+		name string
+		body []string
+		refs int
+	}{
+		{
+			name: "two secondary identifiers",
+			body: after(t, body, "REF*G2*00228498B", 1, "REF*LU*LOCATION1"),
+			refs: 2,
+		},
+		{
+			name: "four secondary identifiers",
+			body: after(t, body, "REF*G2*00228498B", 1, "REF*0B*LICENSE1", "REF*1G*UPIN1", "REF*LU*LOCATION1"),
+			refs: 4,
+		},
+		{
+			name: "specialty and four secondary identifiers",
+			body: after(t, after(t, body, "REF*G2*00228498B", 1, "REF*0B*LICENSE1", "REF*1G*UPIN1", "REF*LU*LOCATION1"),
+				"NM1*82*", 1, "PRV*PE*PXC*207Q00000X"),
+			refs: 4,
+		},
+		{
+			name: "no secondary identifier",
+			body: replace(t, body, "REF*G2*00228498B", 1),
+			refs: 0,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := build(t, tc.body)
+
+			f, err := parse(raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, f.String())
+
+			paths := transactionPaths(t, f)
+			require.Len(t, paths, len(tc.body))
+			require.Equal(t, 8, count(paths, "2000A/2000B/2300/2310B/NM1"))
+			// the seven other claims have one each
+			require.Equal(t, tc.refs+7, count(paths, "2000A/2000B/2300/2310B/REF"))
+			require.Equal(t, 8, count(paths, "2000A/2000B/2300/2310C/NM1"))
+		})
+	}
+
+	for _, refs := range [][]string{
+		{"REF*0B*LICENSE1", "REF*1G*UPIN1", "REF*LU*LOCATION1", "REF*G2*COMMERCIAL2"}, // five
+		{"REF*EI*569999999"}, // not an identifier of the rendering provider
+	} {
+		_, err := parse(build(t, after(t, body, "REF*G2*00228498B", 1, refs...)))
+		require.Error(t, err, refs)
+	}
+
+	// Without the service facility (loop 2310C), the identifiers past the fourth don't start a
+	// supervising provider (loop 2310D) without its name
+	noFacility := replace(t, replace(t, replace(t, body, "NM1*77*", 1), "N3*1111 DRICE PLACE", 1), "N4*SOMEWHERE*", 1)
+	_, err := parse(build(t, after(t, noFacility, "REF*G2*00228498B", 1,
+		"REF*0B*LICENSE1", "REF*1G*UPIN1", "REF*LU*LOCATION1", "REF*G2*COMMERCIAL2", "REF*G2*COMMERCIAL3")))
+	require.Error(t, err)
+}
+
+func TestRule_PayerIdentifiers(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	cases := []struct {
+		name string
+		refs []string
+	}{
+		{name: "one payer identifier", refs: []string{"REF*2U*PAYER1"}},
+		{name: "two payer identifiers", refs: []string{"REF*2U*PAYER1", "REF*FY*CLAIMOFFICE1"}},
+		{name: "three payer identifiers", refs: []string{"REF*2U*PAYER1", "REF*FY*CLAIMOFFICE1", "REF*NF*NAIC1"}},
+		{name: "payer tax identifier", refs: []string{"REF*EI*569999999"}},
+		{name: "one billing provider identifier", refs: []string{"REF*G2*COMMERCIAL1"}},
+		{name: "billing provider commercial number and location number", refs: []string{"REF*G2*COMMERCIAL1", "REF*LU*LOCATION1"}},
+		{name: "billing provider location number and commercial number", refs: []string{"REF*LU*LOCATION1", "REF*G2*COMMERCIAL1"}},
+		{
+			name: "three payer identifiers and two billing provider identifiers",
+			refs: []string{"REF*2U*PAYER1", "REF*FY*CLAIMOFFICE1", "REF*NF*NAIC1", "REF*G2*COMMERCIAL1", "REF*LU*LOCATION1"},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := after(t, body, "N4*SOUTH BEACH*", 1, tc.refs...)
+			raw := build(t, changed)
+
+			f, err := parse(raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, f.String())
+
+			paths := transactionPaths(t, f)
+			require.Len(t, paths, len(changed))
+			require.Equal(t, len(tc.refs), count(paths, "2000A/2000B/2010BB/REF"))
+			require.Equal(t, 8, count(paths, "2000A/2000B/2300/CLM"))
+		})
+	}
+
+	for _, refs := range [][]string{
+		{"REF*2U*PAYER1", "REF*FY*CLAIMOFFICE1", "REF*NF*NAIC1", "REF*EI*569999999"}, // four of the payer
+		{"REF*G2*COMMERCIAL1", "REF*LU*LOCATION1", "REF*G2*COMMERCIAL2"},             // three of the billing provider
+		{"REF*G2*COMMERCIAL1", "REF*2U*PAYER1"},                                      // the payer comes first
+		{"REF*1G*UPIN1"},                                                             // not an identifier of this loop
+	} {
+		_, err := parse(build(t, after(t, body, "N4*SOUTH BEACH*", 1, refs...)))
+		require.Error(t, err, refs)
+	}
+}
+
+func TestRule_OrderingProvider(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	name := "NM1*DK*1*DOE*JANE****XX*1234567893"
+
+	cases := []struct {
+		name     string
+		loop     []string
+		expected map[string]int
+	}{
+		{
+			name:     "name only",
+			loop:     []string{name},
+			expected: map[string]int{"NM1": 1, "N3": 0, "N4": 0},
+		},
+		{
+			name:     "name and address",
+			loop:     []string{name, "N3*100 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000"},
+			expected: map[string]int{"NM1": 1, "N3": 1, "N4": 1},
+		},
+		{
+			name:     "name and secondary identifier",
+			loop:     []string{name, "REF*G2*COMMERCIAL1"},
+			expected: map[string]int{"NM1": 1, "N3": 0, "REF": 1},
+		},
+		{
+			name:     "name and contact",
+			loop:     []string{name, "PER*IC*JANE DOE*TE*5551234567"},
+			expected: map[string]int{"NM1": 1, "N3": 0, "PER": 1},
+		},
+		{
+			name: "every segment",
+			loop: []string{name, "N3*100 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000",
+				"REF*0B*LICENSE1", "REF*G2*COMMERCIAL1", "PER*IC*JANE DOE*TE*5551234567*EX*12"},
+			expected: map[string]int{"NM1": 1, "N3": 1, "N4": 1, "REF": 2, "PER": 1},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := after(t, body, "DTP*472*", 1, tc.loop...)
+			raw := build(t, changed)
+
+			f, err := parse(raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, f.String())
+
+			paths := transactionPaths(t, f)
+			require.Len(t, paths, len(changed))
+			for seg, n := range tc.expected {
+				require.Equal(t, n, count(paths, "2000A/2000B/2300/2400/2420E/"+seg), seg)
+			}
+			// The next line follows the ordering provider
+			require.Equal(t, 11, count(paths, "2000A/2000B/2300/2400/LX"))
+		})
+	}
+
+	for _, loop := range [][]string{
+		{name, "REF*EI*569999999"},        // not an identifier of the ordering provider
+		{"PER*IC*JANE DOE*TE*5551234567"}, // a contact without the name of the ordering provider
+		{name, "N3*100 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000", "REF*G2*COMMERCIAL1", "PER*IC*JANE DOE*TE*5551234567", "PER*IC*JANE DOE*TE*5551234568"}, // two contacts
+	} {
+		_, err := parse(build(t, after(t, body, "DTP*472*", 1, loop...)))
+		require.Error(t, err, loop)
+	}
+}
