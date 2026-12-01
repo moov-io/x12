@@ -106,6 +106,7 @@ var (
 	_ SegmentInterface = (*BIG)(nil)
 	_ SegmentInterface = (*BPR)(nil)
 	_ SegmentInterface = (*CAS)(nil)
+	_ SegmentInterface = (*CL1)(nil)
 	_ SegmentInterface = (*CLM)(nil)
 	_ SegmentInterface = (*CLP)(nil)
 	_ SegmentInterface = (*CN1)(nil)
@@ -182,6 +183,7 @@ var (
 		"BIG": func(rule *rules.ElementSetRule) SegmentInterface { return NewBIG(rule) },
 		"BPR": func(rule *rules.ElementSetRule) SegmentInterface { return NewBPR(rule) },
 		"CAS": func(rule *rules.ElementSetRule) SegmentInterface { return NewCAS(rule) },
+		"CL1": func(rule *rules.ElementSetRule) SegmentInterface { return NewCL1(rule) },
 		"CLM": func(rule *rules.ElementSetRule) SegmentInterface { return NewCLM(rule) },
 		"CLP": func(rule *rules.ElementSetRule) SegmentInterface { return NewCLP(rule) },
 		"CN1": func(rule *rules.ElementSetRule) SegmentInterface { return NewCN1(rule) },
