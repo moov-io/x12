@@ -57,4 +57,36 @@ func TestForSVC(t *testing.T) {
 		require.NoError(t, err)
 	})
 
+	t.Run("svc segment with a full submitted procedure", func(t *testing.T) {
+		// SVC06 is a procedure composite like SVC01: qualifier, code, four modifiers and a description
+		for _, in := range []string{
+			"SVC*HC:99213*100*80**1*HC:99215:25:59:76:77:XE~",
+			"SVC*HC:99213*100*80**1*HC:99215:25:59:76:77:OFFICE VISIT~",
+			"SVC*NU:0450*100*80**1*NU:0451:A:B:C:D~",
+			"SVC*HC:99213:25*100*80*0510*1*HC:99215~",
+			"SVC*HC:99213*100*80**1~",
+		} {
+			seg := NewSVC(nil)
+			read, err := seg.Parse(in)
+			require.NoError(t, err)
+			require.Equal(t, len(in), read)
+			require.Equal(t, in, seg.String())
+			require.NoError(t, seg.Validate(nil))
+		}
+
+		seg := NewSVC(nil)
+		_, err := seg.Parse("SVC*HC:99213*100*80**1*HC:99215:25:59:76:77:XE~")
+		require.NoError(t, err)
+
+		submitted, ok := seg.GetFieldByIndex("06").(*ServiceProcedure)
+		require.True(t, ok)
+		require.Equal(t, "HC", submitted.ProductIdQualifier)
+		require.Equal(t, "99215", submitted.ProductId1)
+		require.Equal(t, "25", submitted.ProcedureModifier1)
+		require.Equal(t, "59", submitted.ProcedureModifier2)
+		require.Equal(t, "76", submitted.ProcedureModifier3)
+		require.Equal(t, "77", submitted.ProcedureModifier4)
+		require.Equal(t, "XE", submitted.Description)
+	})
+
 }
