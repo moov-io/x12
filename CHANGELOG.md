@@ -1,5 +1,9 @@
 ## Unreleased
 
+ADDITIONS
+
+- Add the CL1 segment (institutional claim code)
+
 IMPROVEMENTS
 
 - cmd/x12: support every built-in rule (`4010_810`, `4010_820`, `4010_835`, `4010_837i`, `5010_835`, `5010_837d`, `5010_837p`, `stp_820`)
