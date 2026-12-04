@@ -56,7 +56,7 @@ func (r *SV2) Validate(rule *rules.ElementSetRule) error {
 		var err error
 		idx := util.GetFormattedIndex(i)
 
-		if i == 1 {
+		if i == 2 {
 			if r.Field2 != nil {
 				cRule := rule.Get(idx).Composite
 				err = r.Field2.Validate(&cRule)
