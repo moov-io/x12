@@ -15,6 +15,7 @@ IMPROVEMENTS
 BUG FIXES
 
 - rules: correct the names of the `rule_5010_835` and `rule_4010_837I` rules
+- segments: SVC06 keeps the whole submitted procedure, like SVC01; it was read with the five-part dental composite, which dropped the fourth modifier and the description (`SVC.Field6` is now a `*ServiceProcedure`)
 
 ## v0.1.1 (Released 2026-09-25)
 
