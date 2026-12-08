@@ -26,7 +26,13 @@ func (b *Scanner) GetInterchange() string {
 
 	raw := b.scan.Text()
 
-	if b.removeNewLine {
+	newlineTerminator := b.terminator == "\n"
+
+	if newlineTerminator {
+		raw = strings.ReplaceAll(raw, "\r\n", "\n")
+	}
+
+	if b.removeNewLine && !newlineTerminator {
 		// Removing all of new lines
 		raw = strings.ReplaceAll(raw, "\n", "")
 		raw = strings.ReplaceAll(raw, "\r", "")
@@ -35,6 +41,10 @@ func (b *Scanner) GetInterchange() string {
 	startPos := strings.Index(raw, "ISA")
 	if startPos > 0 {
 		raw = raw[startPos:]
+	}
+
+	if newlineTerminator {
+		return strings.TrimLeft(raw, " \t\r\n")
 	}
 
 	return strings.TrimSpace(raw)

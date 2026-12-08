@@ -6,7 +6,10 @@ package file
 
 import (
 	"bytes"
+	"github.com/moov-io/x12/rules/rule_5010_835"
 	rule "github.com/moov-io/x12/rules/rule_5010_837p"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -231,4 +234,39 @@ IEA*1*000002120~`
 		require.NotEqual(t, 0, len(buf.String()))
 	})
 
+}
+
+func TestFileNewlineTerminators(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+
+	tests := []struct {
+		name       string
+		terminator string
+		separator  string
+		expected   string
+	}{
+		{name: "tilde", terminator: "~", separator: "~", expected: compact},
+		{name: "tilde followed by newline", terminator: "~", separator: "~\n", expected: compact},
+		{name: "tilde followed by carriage return and newline", terminator: "~", separator: "~\r\n", expected: compact},
+		{name: "newline", terminator: "\n", separator: "\n", expected: strings.ReplaceAll(compact, "~", "\n")},
+		{name: "newline with carriage returns", terminator: "\n", separator: "\r\n", expected: strings.ReplaceAll(compact, "~", "\n")},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			input := strings.ReplaceAll(compact, "~", tc.separator)
+
+			f := NewFile(&rule_5010_835.InterchangeRule, tc.terminator)
+			require.NoError(t, f.Parse(NewScanner(strings.NewReader(input), tc.terminator)))
+			require.NoError(t, f.Validate())
+			require.Len(t, f.Interchanges, 1)
+			require.Equal(t, tc.expected, f.String())
+
+			again := NewFile(&rule_5010_835.InterchangeRule, tc.terminator)
+			require.NoError(t, again.Parse(NewScanner(strings.NewReader(f.String()), tc.terminator)))
+			require.Equal(t, f.String(), again.String())
+		})
+	}
 }
