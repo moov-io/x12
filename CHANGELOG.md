@@ -16,6 +16,7 @@ BUG FIXES
 
 - rules: correct the names of the `rule_5010_835` and `rule_4010_837I` rules
 - segments: SVC06 keeps the whole submitted procedure, like SVC01; it was read with the five-part dental composite, which dropped the fourth modifier and the description (`SVC.Field6` is now a `*ServiceProcedure`)
+- segments: write an SV2 segment without a procedure code as `SV2*0120**100*UN*1`, not with `<nil>`, and validate SV201 and SV202 with their own rules
 
 ## v0.1.1 (Released 2026-09-25)
 

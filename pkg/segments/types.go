@@ -43,6 +43,11 @@ func (e *Element) SetDescription(description string) {
 }
 
 func (e *Element) CompositeString(buf, mask, separator, terminate string, value any) string {
+	if value == nil {
+		// a composite which is absent is an empty element
+		value = ""
+	}
+
 	if buf == "" {
 		if mask == rules.MASK_NOTUSED {
 			return buf
