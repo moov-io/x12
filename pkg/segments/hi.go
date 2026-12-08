@@ -25,14 +25,18 @@ func NewHI(rule *rules.ElementSetRule) SegmentInterface {
 }
 
 type HI struct {
-	HealthCareCodeInformation1 HealthCareCode  `index:"01" json:"01" xml:"01"`
-	HealthCareCodeInformation2 *HealthCareCode `index:"02" json:"02,omitempty" xml:"02,omitempty"`
-	HealthCareCodeInformation3 *HealthCareCode `index:"03" json:"03,omitempty" xml:"03,omitempty"`
-	HealthCareCodeInformation4 *HealthCareCode `index:"04" json:"04,omitempty" xml:"04,omitempty"`
-	HealthCareCodeInformation5 *HealthCareCode `index:"05" json:"05,omitempty" xml:"05,omitempty"`
-	HealthCareCodeInformation6 *HealthCareCode `index:"06" json:"06,omitempty" xml:"06,omitempty"`
-	HealthCareCodeInformation7 *HealthCareCode `index:"07" json:"07,omitempty" xml:"07,omitempty"`
-	HealthCareCodeInformation8 *HealthCareCode `index:"08" json:"08,omitempty" xml:"08,omitempty"`
+	HealthCareCodeInformation1  HealthCareCode  `index:"01" json:"01" xml:"01"`
+	HealthCareCodeInformation2  *HealthCareCode `index:"02" json:"02,omitempty" xml:"02,omitempty"`
+	HealthCareCodeInformation3  *HealthCareCode `index:"03" json:"03,omitempty" xml:"03,omitempty"`
+	HealthCareCodeInformation4  *HealthCareCode `index:"04" json:"04,omitempty" xml:"04,omitempty"`
+	HealthCareCodeInformation5  *HealthCareCode `index:"05" json:"05,omitempty" xml:"05,omitempty"`
+	HealthCareCodeInformation6  *HealthCareCode `index:"06" json:"06,omitempty" xml:"06,omitempty"`
+	HealthCareCodeInformation7  *HealthCareCode `index:"07" json:"07,omitempty" xml:"07,omitempty"`
+	HealthCareCodeInformation8  *HealthCareCode `index:"08" json:"08,omitempty" xml:"08,omitempty"`
+	HealthCareCodeInformation9  *HealthCareCode `index:"09" json:"09,omitempty" xml:"09,omitempty"`
+	HealthCareCodeInformation10 *HealthCareCode `index:"10" json:"10,omitempty" xml:"10,omitempty"`
+	HealthCareCodeInformation11 *HealthCareCode `index:"11" json:"11,omitempty" xml:"11,omitempty"`
+	HealthCareCodeInformation12 *HealthCareCode `index:"12" json:"12,omitempty" xml:"12,omitempty"`
 
 	Element
 }
@@ -92,6 +96,26 @@ func (r *HI) Validate(rule *rules.ElementSetRule) error {
 			if r.HealthCareCodeInformation8 != nil {
 				cRule := rule.Get(idx).Composite
 				err = r.HealthCareCodeInformation8.Validate(&cRule)
+			}
+		case 9:
+			if r.HealthCareCodeInformation9 != nil {
+				cRule := rule.Get(idx).Composite
+				err = r.HealthCareCodeInformation9.Validate(&cRule)
+			}
+		case 10:
+			if r.HealthCareCodeInformation10 != nil {
+				cRule := rule.Get(idx).Composite
+				err = r.HealthCareCodeInformation10.Validate(&cRule)
+			}
+		case 11:
+			if r.HealthCareCodeInformation11 != nil {
+				cRule := rule.Get(idx).Composite
+				err = r.HealthCareCodeInformation11.Validate(&cRule)
+			}
+		case 12:
+			if r.HealthCareCodeInformation12 != nil {
+				cRule := rule.Get(idx).Composite
+				err = r.HealthCareCodeInformation12.Validate(&cRule)
 			}
 		}
 
@@ -195,6 +219,38 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
+			case 9:
+				if parseErr == nil {
+					r.HealthCareCodeInformation9 = &composite
+				}
+
+				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
+				}
+			case 10:
+				if parseErr == nil {
+					r.HealthCareCodeInformation10 = &composite
+				}
+
+				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
+				}
+			case 11:
+				if parseErr == nil {
+					r.HealthCareCodeInformation11 = &composite
+				}
+
+				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
+				}
+			case 12:
+				if parseErr == nil {
+					r.HealthCareCodeInformation12 = &composite
+				}
+
+				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
+				}
 			}
 
 		}
@@ -241,6 +297,22 @@ func (r HI) String(args ...string) string {
 		case 8:
 			if r.HealthCareCodeInformation8 != nil {
 				value = r.HealthCareCodeInformation8.String(args...)
+			}
+		case 9:
+			if r.HealthCareCodeInformation9 != nil {
+				value = r.HealthCareCodeInformation9.String(args...)
+			}
+		case 10:
+			if r.HealthCareCodeInformation10 != nil {
+				value = r.HealthCareCodeInformation10.String(args...)
+			}
+		case 11:
+			if r.HealthCareCodeInformation11 != nil {
+				value = r.HealthCareCodeInformation11.String(args...)
+			}
+		case 12:
+			if r.HealthCareCodeInformation12 != nil {
+				value = r.HealthCareCodeInformation12.String(args...)
 			}
 		}
 
