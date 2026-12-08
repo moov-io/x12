@@ -25,13 +25,13 @@ func NewSVC(rule *rules.ElementSetRule) SegmentInterface {
 }
 
 type SVC struct {
-	Field1 ServiceProcedure   `index:"01" json:"01" xml:"01"`
-	Field2 string             `index:"02" json:"02" xml:"02"`
-	Field3 string             `index:"03" json:"03" xml:"03"`
-	Field4 string             `index:"04" json:"04,omitempty" xml:"04,omitempty"`
-	Field5 string             `index:"05" json:"05,omitempty" xml:"05,omitempty"`
-	Field6 *DentalServiceCode `index:"06" json:"06,omitempty" xml:"06,omitempty"`
-	Field7 string             `index:"07" json:"07,omitempty" xml:"07,omitempty"`
+	Field1 ServiceProcedure  `index:"01" json:"01" xml:"01"`
+	Field2 string            `index:"02" json:"02" xml:"02"`
+	Field3 string            `index:"03" json:"03" xml:"03"`
+	Field4 string            `index:"04" json:"04,omitempty" xml:"04,omitempty"`
+	Field5 string            `index:"05" json:"05,omitempty" xml:"05,omitempty"`
+	Field6 *ServiceProcedure `index:"06" json:"06,omitempty" xml:"06,omitempty"`
+	Field7 string            `index:"07" json:"07,omitempty" xml:"07,omitempty"`
 
 	Element
 }
@@ -104,7 +104,7 @@ func (r *SVC) Parse(data string, args ...string) (int, error) {
 				}
 
 			} else if i == 6 {
-				var composite DentalServiceCode
+				var composite ServiceProcedure
 				if compositeRule != nil {
 					composite.SetRule(&compositeRule)
 				}

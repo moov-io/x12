@@ -1,5 +1,9 @@
 ## Unreleased
 
+ADDITIONS
+
+- Add the CL1 segment (institutional claim code)
+
 IMPROVEMENTS
 
 - cmd/x12: support every built-in rule (`4010_810`, `4010_820`, `4010_835`, `4010_837i`, `5010_835`, `5010_837d`, `5010_837p`, `stp_820`)
@@ -11,6 +15,7 @@ IMPROVEMENTS
 BUG FIXES
 
 - rules: correct the names of the `rule_5010_835` and `rule_4010_837I` rules
+- segments: SVC06 keeps the whole submitted procedure, like SVC01; it was read with the five-part dental composite, which dropped the fourth modifier and the description (`SVC.Field6` is now a `*ServiceProcedure`)
 - segments: write an SV2 segment without a procedure code as `SV2*0120**100*UN*1`, not with `<nil>`, and validate SV201 and SV202 with their own rules
 
 ## v0.1.1 (Released 2026-09-25)
