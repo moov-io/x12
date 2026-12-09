@@ -58,11 +58,12 @@ func SetFieldByIndex(r any, index string, data any) error {
 }
 
 func GetFieldByIndex(r any, index string) any {
-	var dataStruct reflect.Value
-	if reflect.ValueOf(r).Kind() == reflect.Ptr {
-		dataStruct = reflect.ValueOf(r).Elem()
-	} else if reflect.ValueOf(r).Kind() == reflect.Struct {
-		dataStruct = reflect.ValueOf(r)
+	dataStruct := reflect.ValueOf(r)
+	if dataStruct.Kind() == reflect.Ptr {
+		dataStruct = dataStruct.Elem()
+	}
+	if dataStruct.Kind() != reflect.Struct {
+		return nil
 	}
 
 	for i := 0; i < dataStruct.NumField(); i++ {
@@ -176,7 +177,10 @@ func ValidateField(data any, spec rules.ElementRule, mask string) error {
 	}
 
 	if len(spec.AcceptRegex) > 0 {
-		re, _ := regexp.Compile(spec.AcceptRegex)
+		re, err := regexp.Compile(spec.AcceptRegex)
+		if err != nil {
+			return fmt.Errorf("the element rule has an invalid regex: %w", err)
+		}
 		if !re.MatchString(dataStr) {
 			return errors.New("the element contains unexpected value")
 		}

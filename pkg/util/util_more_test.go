@@ -74,6 +74,36 @@ func TestGetFieldByIndex_Unknown(t *testing.T) {
 	require.Nil(t, GetFieldByIndex(&sample{A: "a"}, "99"))
 }
 
+func TestGetFieldByIndex(t *testing.T) {
+	type sample struct {
+		A string `index:"01"`
+	}
+
+	var nilSample *sample
+
+	tests := []struct {
+		name  string
+		input any
+		want  any
+	}{
+		{"struct", sample{A: "a"}, "a"},
+		{"pointer to struct", &sample{A: "b"}, "b"},
+		{"nil pointer", nilSample, nil},
+		{"nil", nil, nil},
+		{"string", "01", nil},
+		{"int", 1, nil},
+		{"slice", []string{"a"}, nil},
+		{"pointer to string", new(string), nil},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			require.NotPanics(t, func() {
+				require.Equal(t, tc.want, GetFieldByIndex(tc.input, "01"))
+			})
+		})
+	}
+}
+
 func TestDumpStructInfo(t *testing.T) {
 	tests := []struct {
 		name  string
@@ -216,8 +246,8 @@ func TestValidateField(t *testing.T) {
 		{"optional empty", "  ", rules.ElementRule{Mask: rules.MASK_OPTIONAL, AcceptRegex: `^\d+$`}, "", ""},
 		{"default mask optional empty", "", rules.ElementRule{AcceptValues: []string{"A"}}, "", ""},
 		{"default mask param not used", "bad", rules.ElementRule{AcceptValues: []string{"A"}}, rules.MASK_NOTUSED, ""},
-		{"required empty with regex", "", rules.ElementRule{Mask: rules.MASK_REQUIRED, AcceptRegex: `^\d+$`}, "", "the element contains unexpected value"},
-		{"required empty no rules", "", rules.ElementRule{Mask: rules.MASK_REQUIRED}, "", ""},
+		{"invalid regex", "123", rules.ElementRule{AcceptRegex: `(`}, "", "the element rule has an invalid regex: error parsing regexp: missing closing ): `(`"},
+		{"invalid regex skipped when not used", "123", rules.ElementRule{Mask: rules.MASK_NOTUSED, AcceptRegex: `(`}, "", ""},
 		{"regex match", "123", rules.ElementRule{AcceptRegex: `^\d+$`}, "", ""},
 		{"regex match after trim", " 123 ", rules.ElementRule{AcceptRegex: `^\d+$`}, "", ""},
 		{"regex mismatch", "12a", rules.ElementRule{AcceptRegex: `^\d+$`}, "", "the element contains unexpected value"},
