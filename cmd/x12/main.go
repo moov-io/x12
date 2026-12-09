@@ -231,8 +231,9 @@ func describeFile(w io.Writer, path string, rule *rules.InterchangeRule, validat
 	}
 
 	// Read the segment terminator from the ISA segment. Without an ISA segment, use the default.
+	// An ISA segment that is not fixed width has no terminator at byte 106, so use the default.
 	terminator := util.SegmentTerminator
-	if _, _, t, err := readISA(string(data)); err == nil {
+	if isa, separator, t, err := readISA(string(data)); err == nil && isFixedWidthISA(isa, separator) {
 		terminator = t
 	}
 
@@ -281,6 +282,17 @@ func readISA(data string) (isa, separator, terminator string, err error) {
 		}
 	}
 	return isa, string(isa[3]), string(isa[105]), nil
+}
+
+// isFixedWidthISA returns true when the element separators of the ISA segment are at the
+// positions of the fixed width layout.
+func isFixedWidthISA(isa, separator string) bool {
+	for _, pos := range []int{3, 6, 17, 20, 31, 34, 50, 53, 69, 76, 83, 89, 99, 101, 103} {
+		if pos >= len(isa) || isa[pos:pos+1] != separator {
+			return false
+		}
+	}
+	return true
 }
 
 // readGS08 returns the version code (GS08) of the first functional group.

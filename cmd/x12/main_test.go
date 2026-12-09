@@ -130,6 +130,20 @@ func TestRun_DescribeFile(t *testing.T) {
 		}
 	})
 
+	t.Run("unpadded ISA segment keeps the default terminator", func(t *testing.T) {
+		bs, err := os.ReadFile(sample("example_5010_835", "sample2.txt"))
+		require.NoError(t, err)
+
+		// Reduce the padding of the ISA segment. The segment is no longer fixed width.
+		data := strings.Replace(string(bs), "00*          *00*          *01*042064683      *30*592715634      *", "00* *00* *01*042064683*30*592715634*", 1)
+		require.NotEqual(t, string(bs), data)
+		path := filepath.Join(t.TempDir(), "unpadded.txt")
+		require.NoError(t, os.WriteFile(path, []byte(data), 0600))
+
+		code, _, stderr := runCLI(t, "describe_file", "-rule", "5010_835", path)
+		require.Equal(t, 0, code, stderr)
+	})
+
 	t.Run("explicit rule", func(t *testing.T) {
 		code, stdout, stderr := runCLI(t, "describe_file", "-rule", "5010_835", "-validate", sample("example_5010_835", "sample1.txt"))
 		require.Equal(t, 0, code, stderr)
