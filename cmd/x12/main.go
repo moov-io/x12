@@ -28,6 +28,7 @@ import (
 	"github.com/moov-io/x12"
 	"github.com/moov-io/x12/pkg/file"
 	"github.com/moov-io/x12/pkg/rules"
+	"github.com/moov-io/x12/pkg/util"
 )
 
 var (
@@ -229,8 +230,14 @@ func describeFile(w io.Writer, path string, rule *rules.InterchangeRule, validat
 		rule = &r
 	}
 
-	f := file.NewFile(rule)
-	if err := f.Parse(file.NewScanner(strings.NewReader(string(data)))); err != nil {
+	// Read the segment terminator from the ISA segment. Without an ISA segment, use the default.
+	terminator := util.SegmentTerminator
+	if _, _, t, err := readISA(string(data)); err == nil {
+		terminator = t
+	}
+
+	f := file.NewFile(rule, terminator)
+	if err := f.Parse(file.NewScanner(strings.NewReader(string(data)), terminator)); err != nil {
 		return fmt.Errorf("Failed to parse edi from file(%s): %w", path, err)
 	}
 
@@ -246,21 +253,58 @@ func describeFile(w io.Writer, path string, rule *rules.InterchangeRule, validat
 	return nil
 }
 
-// readGS08 returns the version code (GS08) of the first functional group.
-func readGS08(data string) (string, error) {
-	data = strings.NewReplacer("\r", "", "\n", "").Replace(data)
-
+// readISA returns the ISA segment onward, with the element separator and the segment terminator.
+//
+// A newline terminator is part of the data. For other terminators, the line breaks between
+// the segments are not part of the data, so they are removed.
+func readISA(data string) (isa, separator, terminator string, err error) {
 	start := strings.Index(data, "ISA")
 	if start < 0 {
-		return "", errors.New("ISA segment not found")
+		return "", "", "", errors.New("ISA segment not found")
 	}
-	isa := data[start:]
+	isa = data[start:]
+
 	// The ISA segment has a fixed length of 106 characters, including the segment terminator.
 	if len(isa) < 106 {
-		return "", errors.New("ISA segment is too short")
+		return "", "", "", errors.New("ISA segment is too short")
 	}
-	separator := string(isa[3])
-	terminator := string(isa[105])
+
+	// A newline terminator can come with a carriage return in front of it.
+	if strings.HasPrefix(isa[105:], "\r\n") {
+		isa = isa[:105] + strings.ReplaceAll(isa[105:], "\r\n", "\n")
+	}
+
+	if isa[105] != '\n' {
+		isa = strings.NewReplacer("\r", "", "\n", "").Replace(isa)
+		if len(isa) < 106 {
+			return "", "", "", errors.New("ISA segment is too short")
+		}
+	}
+
+	// An ISA segment that is not fixed width has no terminator at byte 106, so use the default.
+	if !isFixedWidthISA(isa, string(isa[3])) {
+		return isa, string(isa[3]), util.SegmentTerminator, nil
+	}
+	return isa, string(isa[3]), string(isa[105]), nil
+}
+
+// isFixedWidthISA returns true when the element separators of the ISA segment are at the
+// positions of the fixed width layout.
+func isFixedWidthISA(isa, separator string) bool {
+	for _, pos := range []int{3, 6, 17, 20, 31, 34, 50, 53, 69, 76, 81, 83, 89, 99, 101, 103} {
+		if pos >= len(isa) || isa[pos:pos+1] != separator {
+			return false
+		}
+	}
+	return true
+}
+
+// readGS08 returns the version code (GS08) of the first functional group.
+func readGS08(data string) (string, error) {
+	isa, separator, terminator, err := readISA(data)
+	if err != nil {
+		return "", err
+	}
 
 	for _, segment := range strings.Split(isa, terminator) {
 		segment = strings.TrimSpace(segment)
