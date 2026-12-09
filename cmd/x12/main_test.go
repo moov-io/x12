@@ -107,6 +107,29 @@ func TestRun_DescribeFile(t *testing.T) {
 		}
 	})
 
+	t.Run("detect rule with a newline terminator", func(t *testing.T) {
+		bs, err := os.ReadFile(sample("example_5010_835", "sample2.txt"))
+		require.NoError(t, err)
+
+		// Use a newline as the segment terminator, in place of the tilde and its line break.
+		data := strings.ReplaceAll(string(bs), "\r\n", "\n")
+		data = strings.ReplaceAll(data, "~\n", "\n")
+		data = strings.ReplaceAll(data, "~", "\n")
+
+		for name, content := range map[string]string{
+			"lf":   data,
+			"crlf": strings.ReplaceAll(data, "\n", "\r\n"),
+		} {
+			path := filepath.Join(t.TempDir(), name+".txt")
+			require.NoError(t, os.WriteFile(path, []byte(content), 0600))
+
+			code, stdout, stderr := runCLI(t, "describe_file", "-validate", path)
+			require.Equal(t, 0, code, name+": "+stderr)
+			require.Contains(t, stdout, "Using rule 5010_835", name)
+			require.Contains(t, stdout, "The edi file is valid", name)
+		}
+	})
+
 	t.Run("explicit rule", func(t *testing.T) {
 		code, stdout, stderr := runCLI(t, "describe_file", "-rule", "5010_835", "-validate", sample("example_5010_835", "sample1.txt"))
 		require.Equal(t, 0, code, stderr)
@@ -185,6 +208,23 @@ func TestDetectRule(t *testing.T) {
 	name, _, err = detectRule(isa + "\nGS*RA*A*B*20120419*2125*1*X*004010STP820~")
 	require.NoError(t, err)
 	require.Equal(t, "stp_820", name)
+
+	// A newline segment terminator is part of the data, with LF or CRLF line endings
+	newlineISA := isa[:105] + "\n"
+	name, _, err = detectRule(newlineISA + "GS*HC*A*B*20120419*2125*1*X*005010X222A1\nST*837*0001\n")
+	require.NoError(t, err)
+	require.Equal(t, "5010_837p", name)
+
+	name, _, err = detectRule(isa[:105] + "\r\nGS*HC*A*B*20120419*2125*1*X*005010X222A1\r\nST*837*0001\r\n")
+	require.NoError(t, err)
+	require.Equal(t, "5010_837p", name)
+
+	// An ISA segment that is too short once the line breaks are removed is an error, not a panic
+	_, _, err = detectRule("ISA*00*\r\n" + isa[8:100] + "\r\n" + isa[100:104])
+	require.ErrorContains(t, err, "too short")
+
+	_, _, err = detectRule(isa[:105] + "\r\n")
+	require.ErrorContains(t, err, "GS segment not found")
 
 	// Only the 810 rule accepts GS08 with a regex
 	name, _, err = detectRule(isa + "GS*IN*A*B*20120419*2125*1*X*004010~")
