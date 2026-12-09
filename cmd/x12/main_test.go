@@ -140,8 +140,14 @@ func TestRun_DescribeFile(t *testing.T) {
 		path := filepath.Join(t.TempDir(), "unpadded.txt")
 		require.NoError(t, os.WriteFile(path, []byte(data), 0600))
 
-		code, _, stderr := runCLI(t, "describe_file", "-rule", "5010_835", path)
+		code, stdout, stderr := runCLI(t, "describe_file", "-rule", "5010_835", "-validate", path)
 		require.Equal(t, 0, code, stderr)
+		require.Contains(t, stdout, "The edi file is valid")
+
+		// The rule is detected with the default terminator too
+		code, stdout, stderr = runCLI(t, "describe_file", "-validate", path)
+		require.Equal(t, 0, code, stderr)
+		require.Contains(t, stdout, "Using rule 5010_835")
 	})
 
 	t.Run("explicit rule", func(t *testing.T) {
@@ -244,4 +250,21 @@ func TestDetectRule(t *testing.T) {
 	name, _, err = detectRule(isa + "GS*IN*A*B*20120419*2125*1*X*004010~")
 	require.NoError(t, err)
 	require.Equal(t, "4010_810", name)
+}
+
+func TestIsFixedWidthISA(t *testing.T) {
+	isa := "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *120419*2125*^*00501*000002120*0*P*:~"
+	require.Len(t, isa, 106)
+	require.True(t, isFixedWidthISA(isa, "*"))
+
+	// Not fixed width
+	require.False(t, isFixedWidthISA("ISA*00* *00* *ZZ*SENDER*ZZ*RECEIVER*120419*2125*^*00501*000002120*0*P*:~", "*"))
+	require.False(t, isFixedWidthISA("ISA*00*", "*"))
+
+	// One separator is not in its position, for each position of the layout
+	for _, pos := range []int{3, 6, 17, 20, 31, 34, 50, 53, 69, 76, 81, 83, 89, 99, 101, 103} {
+		moved := []byte(isa)
+		moved[pos] = 'X'
+		require.False(t, isFixedWidthISA(string(moved), "*"), "position %d", pos)
+	}
 }
