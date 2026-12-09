@@ -231,7 +231,6 @@ func describeFile(w io.Writer, path string, rule *rules.InterchangeRule, validat
 	}
 
 	// Read the segment terminator from the ISA segment. Without an ISA segment, use the default.
-	// Without an ISA segment, use the default terminator.
 	terminator := util.SegmentTerminator
 	if _, _, t, err := readISA(string(data)); err == nil {
 		terminator = t
