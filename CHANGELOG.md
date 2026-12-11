@@ -20,6 +20,7 @@ BUG FIXES
 - segments: an HI segment has up to twelve codes
 - file: a newline (`\n`) segment terminator is read; the scanner no longer strips it as a line break, and `\r\n` line endings are accepted (#27)
 - cmd/x12: `describe_file` reads the segment terminator from the ISA segment, so it detects the rule of a file with a newline terminator and parses the file with that terminator; an ISA segment that is not fixed width keeps the default `~` terminator (#65)
+- file: an interchange larger than 64 KiB is read; it was dropped, and `Parse` returned no error. `Parse` also returns read errors
 
 ## v0.1.1 (Released 2026-09-25)
 

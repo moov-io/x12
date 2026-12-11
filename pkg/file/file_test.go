@@ -5,13 +5,17 @@
 package file
 
 import (
+	"bufio"
 	"bytes"
+	"errors"
 	"github.com/moov-io/x12/rules/rule_5010_835"
 	rule "github.com/moov-io/x12/rules/rule_5010_837p"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
+	"testing/iotest"
 
 	"github.com/stretchr/testify/require"
 )
@@ -269,4 +273,55 @@ func TestFileNewlineTerminators(t *testing.T) {
 			require.Equal(t, f.String(), again.String())
 		})
 	}
+}
+
+func TestFileLargerThanScannerBuffer(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+
+	// Repeat the claims of the sample until the file is larger than bufio.MaxScanTokenSize (64 KiB)
+	segments := strings.Split(strings.TrimSuffix(compact, "~"), "~")
+	var lx, se int
+	for i, seg := range segments {
+		switch {
+		case lx == 0 && strings.HasPrefix(seg, "LX*"):
+			lx = i
+		case strings.HasPrefix(seg, "SE*"):
+			se = i
+		}
+	}
+	require.Positive(t, lx)
+	require.Greater(t, se, lx)
+
+	var body []string
+	body = append(body, segments[3:lx]...)
+	for i := 0; i < 200; i++ {
+		body = append(body, segments[lx:se]...)
+	}
+
+	var buf strings.Builder
+	for _, seg := range segments[:3] {
+		buf.WriteString(seg + "~")
+	}
+	for _, seg := range body {
+		buf.WriteString(seg + "~")
+	}
+	buf.WriteString(strings.Replace(segments[se], strings.Split(segments[se], "*")[1], strconv.Itoa(len(body)+2), 1) + "~")
+	for _, seg := range segments[se+1:] {
+		buf.WriteString(seg + "~")
+	}
+	raw := buf.String()
+	require.Greater(t, len(raw), bufio.MaxScanTokenSize)
+
+	f := NewFile(&rule_5010_835.InterchangeRule)
+	require.NoError(t, f.Parse(NewScanner(strings.NewReader(raw))))
+	require.NoError(t, f.Validate())
+	require.Equal(t, raw, f.String())
+}
+
+func TestFileReadError(t *testing.T) {
+	f := NewFile(&rule_5010_835.InterchangeRule)
+	err := f.Parse(NewScanner(iotest.ErrReader(errors.New("read failed"))))
+	require.ErrorContains(t, err, "read failed")
 }

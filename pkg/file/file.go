@@ -101,7 +101,7 @@ func (f *File) Parse(scan Scanner) error {
 		}
 	}
 
-	return nil
+	return scan.Err()
 }
 
 func (f File) String() string {

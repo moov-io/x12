@@ -7,6 +7,7 @@ package file
 import (
 	"bufio"
 	"io"
+	"math"
 	"strconv"
 	"strings"
 
@@ -17,6 +18,11 @@ type Scanner struct {
 	scan          *bufio.Scanner
 	terminator    string
 	removeNewLine bool
+}
+
+// Err returns the first error the scanner met while reading, such as a read error.
+func (b *Scanner) Err() error {
+	return b.scan.Err()
 }
 
 func (b *Scanner) GetInterchange() string {
@@ -56,6 +62,8 @@ func (b *Scanner) GetInterchange() string {
 //	second: don't allow remove newline
 func NewScanner(fd io.Reader, args ...string) Scanner { // init scan
 	scan := bufio.NewScanner(fd)
+	// An interchange is read whole, so it may be larger than the default limit of 64 KiB
+	scan.Buffer(nil, math.MaxInt)
 
 	// init object
 	scanner := Scanner{scan: scan, removeNewLine: true}
