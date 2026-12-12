@@ -232,17 +232,22 @@ func TestRule_Accepts(t *testing.T) {
 	}{
 		{
 			name: "payer contacts in the order of the guide",
-			body: replace(t, body, "PER*BL*", 1, "PER*CX*DESK*TE*8005550100", "PER*BL*PROVIDER SERVICE", "PER*IC**UR*www.example.com"),
+			// The web site is sent only when a service has a health care policy identification (REF*0K)
+			body: after(t, replace(t, body, "PER*BL*", 1, "PER*CX*DESK*TE*8005550100", "PER*BL*PROVIDER SERVICE", "PER*IC**UR*www.example.com"),
+				"REF*6R*", 1, "REF*0K*POLICY1"),
 			paths: map[string]int{
-				"1000A/PER": 3,
+				"1000A/PER":          3,
+				"2000/2100/2110/SVC": 1,
+				"2000/2100/2110/REF": 2,
 			},
 		},
 		// Not yet a case: the guide allows the REF segments of a service in any order, but the
 		// current rule keeps them in one 2110 loop only in its own order. Other orders parse into
 		// several 2110 loops, and only the first has the SVC.
 		{
+			// Each CAS uses its six adjustments before another CAS repeats the group code
 			name: "ninety-nine adjustments and remark codes of a service",
-			body: with(replace(t, body, "CAS*PR*", 1, repeat(99, "CAS*CO*45*%d.00")...), repeat(99, "LQ*HE*N%d")...),
+			body: with(replace(t, body, "CAS*PR*", 1, repeat(99, "CAS*CO*45*%d.00**45*1.00**45*1.00**45*1.00**45*1.00**45*1.00")...), repeat(99, "LQ*HE*N%d")...),
 			paths: map[string]int{
 				"2000/2100/2110/SVC": 1,
 				"2000/2100/2110/CAS": 99,
