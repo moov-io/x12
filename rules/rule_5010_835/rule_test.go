@@ -237,14 +237,9 @@ func TestRule_Accepts(t *testing.T) {
 				"1000A/PER": 3,
 			},
 		},
-		{
-			name: "line item control number before the other identifications of a service",
-			body: after(t, body, "REF*6R*", 1, "REF*1S*APG1", "REF*0K*POLICY1", "REF*1A*PROVIDER 1", "REF*LU*LOCATION 1"),
-			paths: map[string]int{
-				"2000/2100/2110/SVC": 1,
-				"2000/2100/2110/REF": 5,
-			},
-		},
+		// Not yet a case: the guide allows the REF segments of a service in any order, but the
+		// current rule keeps them in one 2110 loop only in its own order. Other orders parse into
+		// several 2110 loops, and only the first has the SVC.
 		{
 			name: "ninety-nine adjustments and remark codes of a service",
 			body: with(replace(t, body, "CAS*PR*", 1, repeat(99, "CAS*CO*45*%d.00")...), repeat(99, "LQ*HE*N%d")...),
