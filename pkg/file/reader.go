@@ -84,19 +84,45 @@ func NewScanner(fd io.Reader, args ...string) Scanner { // init scan
 	return scanner
 }
 
+// segmentPosition returns the position of the first segment with the given tag at or after from,
+// or -1. A segment starts after a segment terminator, which line breaks may follow, so a tag
+// inside an element (a name such as LISA) is not a segment.
+func (b *Scanner) segmentPosition(input, tag string, from int) int {
+	for from < len(input) {
+		i := strings.Index(input[from:], tag)
+		if i < 0 {
+			return -1
+		}
+		pos := from + i
+
+		before := pos
+		for {
+			if strings.HasSuffix(input[:before], b.terminator) {
+				return pos
+			}
+			if before == 0 || !strings.ContainsRune(" \r\n", rune(input[before-1])) {
+				break
+			}
+			before--
+		}
+
+		from = pos + 1
+	}
+	return -1
+}
+
 func (b *Scanner) getInterchangeTerminatorPosition(input string, atEOF bool) int {
 	startPos1 := strings.Index(input, "ISA")
-	startPos2 := strings.LastIndex(input, "ISA")
-
-	if startPos1 < 0 && startPos2 < 0 {
+	if startPos1 < 0 {
 		return 0
 	}
 
-	if (startPos1 != -1 && startPos2 != -1) && (startPos1 != startPos2) {
-		return startPos2
+	// End the interchange where the next one starts
+	if next := b.segmentPosition(input, "ISA", startPos1+1); next >= 0 {
+		return next
 	}
 
-	endPos := strings.Index(input, "IEA")
+	endPos := b.segmentPosition(input, "IEA", startPos1)
 	if endPos == -1 {
 		return 0
 	}

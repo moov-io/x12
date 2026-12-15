@@ -325,3 +325,40 @@ func TestFileReadError(t *testing.T) {
 	err := f.Parse(NewScanner(iotest.ErrReader(errors.New("read failed"))))
 	require.ErrorContains(t, err, "read failed")
 }
+
+func TestFileConcatenatedInterchanges(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+
+	// The letters ISA and IEA inside an element do not start a segment
+	lisa := strings.Replace(compact, "NM1*QC*1*KAUSIK*BAND", "NM1*QC*1*DOE*LISA", 1)
+	require.NotEqual(t, compact, lisa)
+	piea := strings.Replace(compact, "NM1*QC*1*KAUSIK*BAND", "NM1*QC*1*DOE*PIEAR", 1)
+	require.NotEqual(t, compact, piea)
+
+	tests := []struct {
+		name         string
+		raw          string
+		interchanges int
+	}{
+		{name: "one", raw: compact, interchanges: 1},
+		{name: "two", raw: strings.Repeat(compact, 2), interchanges: 2},
+		{name: "three", raw: strings.Repeat(compact, 3), interchanges: 3},
+		{name: "five", raw: strings.Repeat(compact, 5), interchanges: 5},
+		{name: "three on their own lines", raw: strings.Repeat(compact+"\r\n", 3), interchanges: 3},
+		{name: "one with ISA in a name", raw: lisa, interchanges: 1},
+		{name: "three with ISA in a name", raw: lisa + compact + lisa, interchanges: 3},
+		{name: "two with IEA in a name", raw: piea + piea, interchanges: 2},
+	}
+
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			f := NewFile(&rule_5010_835.InterchangeRule)
+			require.NoError(t, f.Parse(NewScanner(strings.NewReader(tc.raw))))
+			require.NoError(t, f.Validate())
+			require.Equal(t, tc.interchanges, len(f.Interchanges))
+			require.Equal(t, strings.ReplaceAll(tc.raw, "\r\n", ""), f.String())
+		})
+	}
+}
