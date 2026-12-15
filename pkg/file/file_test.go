@@ -361,6 +361,25 @@ func TestFileThreeInterchanges(t *testing.T) {
 	require.Equal(t, raw, f.String())
 }
 
+func TestFileTruncatedInterchange(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+	cut := strings.Index(compact, "NM1*QC*1*KAUSIK*BAND*") + len("NM1*QC*1*KAUSIK*BAND*")
+
+	// The second interchange ends in the middle, with and without IEA inside an element
+	for name, second := range map[string]string{
+		"IEA in an element": strings.Replace(compact[:cut], "NM1*QC*1*KAUSIK*BAND*", "NM1*QC*1*VIEAU*ANNE*", 1),
+		"no IEA":            compact[:cut],
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := NewFile(&rule_5010_835.InterchangeRule)
+			err := f.Parse(NewScanner(strings.NewReader(compact + second)))
+			require.ErrorContains(t, err, "unable to find iea segment")
+		})
+	}
+}
+
 func TestFileReadError(t *testing.T) {
 	f := NewFile(&rule_5010_835.InterchangeRule)
 	err := f.Parse(NewScanner(iotest.ErrReader(errors.New("read failed"))))

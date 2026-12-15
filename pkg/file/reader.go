@@ -121,13 +121,26 @@ func (b *Scanner) indexSegment(input, id string, from int) int {
 			return -1
 		}
 		pos := from + i
-		before := input[:pos]
-		if strings.HasSuffix(before, b.terminator) || strings.HasSuffix(strings.TrimRight(before, "\r\n"), b.terminator) {
+		if b.endsWithTerminator(input[:pos]) {
 			return pos
 		}
 		from = pos + len(id)
 	}
 	return -1
+}
+
+// endsWithTerminator reports whether s ends with the segment terminator, followed by any line breaks.
+// Line breaks are removed one byte at a time, so a "\r" terminator before a "\n" is still found.
+func (b *Scanner) endsWithTerminator(s string) bool {
+	for {
+		if strings.HasSuffix(s, b.terminator) {
+			return true
+		}
+		if !strings.HasSuffix(s, "\n") && !strings.HasSuffix(s, "\r") {
+			return false
+		}
+		s = s[:len(s)-1]
+	}
 }
 
 func (b *Scanner) scanInterChange(data []byte, atEOF bool) (advance int, token []byte, err error) {
@@ -137,6 +150,10 @@ func (b *Scanner) scanInterChange(data []byte, atEOF bool) (advance int, token [
 
 	line := string(data)
 	pos := b.getInterchangeTerminatorPosition(line, atEOF)
+	if atEOF && pos == 0 && strings.Contains(line, "ISA") {
+		// The last interchange has no IEA segment
+		return 0, nil, util.NewFindSegmentError("iea")
+	}
 	if b.getInterchangeTerminatorPosition(line, atEOF) < 0 || !atEOF {
 		// need more data
 		return 0, nil, nil

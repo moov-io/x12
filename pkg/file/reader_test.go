@@ -12,7 +12,7 @@ import (
 
 func TestScanner(t *testing.T) {
 	t.Run("testing scanner 1", func(t *testing.T) {
-		raw := `ISA SECTION1 IEA*~`
+		raw := `ISA SECTION1~IEA*~`
 
 		f := strings.NewReader(raw)
 		scan := NewScanner(f)
@@ -41,6 +41,18 @@ func TestScanner(t *testing.T) {
 		for line := scan.GetInterchange(); line != ""; line = scan.GetInterchange() {
 			require.Equal(t, "ISA SECTION1 ~IEA SECTION1*~", line)
 		}
+	})
+
+	t.Run("carriage return terminator with line breaks", func(t *testing.T) {
+		raw := "ISA*A\r\nIEA*1\r\nISA*B\r\nIEA*2\r\n"
+
+		scan := NewScanner(strings.NewReader(raw), "\r", "true")
+		var lines []string
+		for line := scan.GetInterchange(); line != ""; line = scan.GetInterchange() {
+			lines = append(lines, line)
+		}
+		require.NoError(t, scan.Err())
+		require.Equal(t, []string{"ISA*A\r\nIEA*1", "ISA*B\r\nIEA*2"}, lines)
 	})
 
 	t.Run("testing scanner 4", func(t *testing.T) {
