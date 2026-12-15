@@ -367,10 +367,12 @@ func TestFileTruncatedInterchange(t *testing.T) {
 	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
 	cut := strings.Index(compact, "NM1*QC*1*KAUSIK*BAND*") + len("NM1*QC*1*KAUSIK*BAND*")
 
-	// The second interchange ends in the middle, with and without IEA inside an element
+	// The second interchange ends in the middle, with and without IEA inside an element,
+	// and after text before its ISA segment
 	for name, second := range map[string]string{
 		"IEA in an element": strings.Replace(compact[:cut], "NM1*QC*1*KAUSIK*BAND*", "NM1*QC*1*VIEAU*ANNE*", 1),
 		"no IEA":            compact[:cut],
+		"text before ISA":   "\nsecond file: " + compact[:cut],
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := NewFile(&rule_5010_835.InterchangeRule)
@@ -386,7 +388,7 @@ func TestFileTextAfterInterchange(t *testing.T) {
 	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
 
 	// Text after the last interchange is not an interchange, even when it holds the letters ISA
-	for _, text := range []string{"\nPaid by VISA\n", "Paid by VISA"} {
+	for _, text := range []string{"\nPaid by VISA\n", "Paid by VISA", "\nISAAC signed this file\n"} {
 		t.Run(text, func(t *testing.T) {
 			f := NewFile(&rule_5010_835.InterchangeRule)
 			require.NoError(t, f.Parse(NewScanner(strings.NewReader(compact+text))))

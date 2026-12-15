@@ -86,8 +86,9 @@ func NewScanner(fd io.Reader, args ...string) Scanner { // init scan
 }
 
 var (
-	isaID = []byte("ISA")
-	ieaID = []byte("IEA")
+	isaID     = []byte("ISA")
+	ieaID     = []byte("IEA")
+	isaHeader = []byte("ISA" + util.DataElementSeparator)
 )
 
 func (b *Scanner) getInterchangeTerminatorPosition(input []byte, atEOF bool) int {
@@ -150,13 +151,25 @@ func (b *Scanner) endsWithTerminator(s []byte) bool {
 	}
 }
 
-// hasISASegment reports whether data has an ISA segment: at its start, after any
-// line breaks, or after a segment terminator. "ISA" inside other text (VISA) is not one.
-func (b *Scanner) hasISASegment(data []byte) bool {
-	if bytes.HasPrefix(bytes.TrimLeft(data, " \t\r\n"), isaID) {
-		return true
+// hasISAHeader reports whether data has the start of an ISA segment: "ISA" and the
+// element separator, not preceded by a letter or a digit. Text such as "Paid by VISA"
+// or "ISAAC" is not one.
+func hasISAHeader(data []byte) bool {
+	for from := 0; ; {
+		i := bytes.Index(data[from:], isaHeader)
+		if i < 0 {
+			return false
+		}
+		pos := from + i
+		if pos == 0 || !isLetterOrDigit(data[pos-1]) {
+			return true
+		}
+		from = pos + 1
 	}
-	return b.indexSegment(data, isaID, 0) >= 0
+}
+
+func isLetterOrDigit(c byte) bool {
+	return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9'
 }
 
 func (b *Scanner) scanInterChange(data []byte, atEOF bool) (advance int, token []byte, err error) {
@@ -166,7 +179,7 @@ func (b *Scanner) scanInterChange(data []byte, atEOF bool) (advance int, token [
 	}
 
 	pos := b.getInterchangeTerminatorPosition(data, atEOF)
-	if pos == 0 && b.hasISASegment(data) {
+	if pos == 0 && hasISAHeader(data) {
 		// The last interchange has no IEA segment
 		return 0, nil, util.NewFindSegmentError("iea")
 	}
