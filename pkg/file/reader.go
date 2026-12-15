@@ -150,6 +150,15 @@ func (b *Scanner) endsWithTerminator(s []byte) bool {
 	}
 }
 
+// hasISASegment reports whether data has an ISA segment: at its start, after any
+// line breaks, or after a segment terminator. "ISA" inside other text (VISA) is not one.
+func (b *Scanner) hasISASegment(data []byte) bool {
+	if bytes.HasPrefix(bytes.TrimLeft(data, " \t\r\n"), isaID) {
+		return true
+	}
+	return b.indexSegment(data, isaID, 0) >= 0
+}
+
 func (b *Scanner) scanInterChange(data []byte, atEOF bool) (advance int, token []byte, err error) {
 	if !atEOF || len(data) == 0 {
 		// The input is split into interchanges once all of it is read
@@ -157,7 +166,7 @@ func (b *Scanner) scanInterChange(data []byte, atEOF bool) (advance int, token [
 	}
 
 	pos := b.getInterchangeTerminatorPosition(data, atEOF)
-	if pos == 0 && bytes.Contains(data, isaID) {
+	if pos == 0 && b.hasISASegment(data) {
 		// The last interchange has no IEA segment
 		return 0, nil, util.NewFindSegmentError("iea")
 	}

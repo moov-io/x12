@@ -380,6 +380,22 @@ func TestFileTruncatedInterchange(t *testing.T) {
 	}
 }
 
+func TestFileTextAfterInterchange(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+
+	// Text after the last interchange is not an interchange, even when it holds the letters ISA
+	for _, text := range []string{"\nPaid by VISA\n", "Paid by VISA"} {
+		t.Run(text, func(t *testing.T) {
+			f := NewFile(&rule_5010_835.InterchangeRule)
+			require.NoError(t, f.Parse(NewScanner(strings.NewReader(compact+text))))
+			require.NoError(t, f.Validate())
+			require.Len(t, f.Interchanges, 1)
+		})
+	}
+}
+
 func TestFileReadError(t *testing.T) {
 	f := NewFile(&rule_5010_835.InterchangeRule)
 	err := f.Parse(NewScanner(iotest.ErrReader(errors.New("read failed"))))
