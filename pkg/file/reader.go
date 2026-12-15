@@ -85,18 +85,17 @@ func NewScanner(fd io.Reader, args ...string) Scanner { // init scan
 }
 
 func (b *Scanner) getInterchangeTerminatorPosition(input string, atEOF bool) int {
-	startPos1 := strings.Index(input, "ISA")
-	startPos2 := strings.LastIndex(input, "ISA")
-
-	if startPos1 < 0 && startPos2 < 0 {
+	startPos := strings.Index(input, "ISA")
+	if startPos < 0 {
 		return 0
 	}
 
-	if (startPos1 != -1 && startPos2 != -1) && (startPos1 != startPos2) {
-		return startPos2
+	// The interchange ends where the next ISA segment starts
+	if nextPos := b.indexSegment(input, "ISA", startPos+len("ISA")); nextPos >= 0 {
+		return nextPos
 	}
 
-	endPos := strings.Index(input, "IEA")
+	endPos := b.indexSegment(input, "IEA", startPos)
 	if endPos == -1 {
 		return 0
 	}
@@ -110,6 +109,25 @@ func (b *Scanner) getInterchangeTerminatorPosition(input string, atEOF bool) int
 	}
 
 	return tPos + endPos + 1
+}
+
+// indexSegment returns the index of the first segment with the given ID at or after from, or -1.
+// A segment starts after a segment terminator and any line breaks, so the ID inside an element
+// (ISA in a name like LISA, IEA in a name like VIEAU) is not a match.
+func (b *Scanner) indexSegment(input, id string, from int) int {
+	for from < len(input) {
+		i := strings.Index(input[from:], id)
+		if i < 0 {
+			return -1
+		}
+		pos := from + i
+		before := input[:pos]
+		if strings.HasSuffix(before, b.terminator) || strings.HasSuffix(strings.TrimRight(before, "\r\n"), b.terminator) {
+			return pos
+		}
+		from = pos + len(id)
+	}
+	return -1
 }
 
 func (b *Scanner) scanInterChange(data []byte, atEOF bool) (advance int, token []byte, err error) {

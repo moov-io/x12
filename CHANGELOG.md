@@ -21,6 +21,7 @@ BUG FIXES
 - file: a newline (`\n`) segment terminator is read; the scanner no longer strips it as a line break, and `\r\n` line endings are accepted (#27)
 - cmd/x12: `describe_file` reads the segment terminator from the ISA segment, so it detects the rule of a file with a newline terminator and parses the file with that terminator; an ISA segment that is not fixed width keeps the default `~` terminator (#65)
 - file: an interchange larger than 64 KiB is read; it was dropped, and `Parse` returned no error. `Parse` also returns read errors
+- file: interchanges are split at the next ISA segment. `ISA` or `IEA` inside an element (a patient named LISA, ISAAC or VIEAU) split the interchange and `Parse` failed, and with three or more interchanges the middle ones were dropped without an error
 
 ## v0.1.1 (Released 2026-09-25)
 
