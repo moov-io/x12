@@ -686,10 +686,14 @@ var L2110Rule = rules.SegmentSetRule{
 	},
 }
 
+// The guide has PLB in the transaction set itself, after the last loop 2000: optional, max >1.
+// The engine keeps the segments which follow a loop in a loop of their own, so every PLB of a
+// transaction set sits in one loop named "provider Adjustment".
 var LProviderRule = rules.SegmentSetRule{
 	0: rules.SegmentRule{
 		Name:        "PLB",
 		Description: "PROVIDER ADJUSTMENT PLB",
+		RepeatCount: rules.GREATER_THAN_ONE,
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"01": {Mask: rules.MASK_REQUIRED},
