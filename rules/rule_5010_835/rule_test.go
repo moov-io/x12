@@ -216,6 +216,44 @@ func TestRule_Samples(t *testing.T) {
 	}, transactionPaths(t, f))
 }
 
+// Every provider adjustment (PLB) follows the last claim, and a transaction set has any number of them.
+// The engine keeps segments in loops only, so they sit together in one loop named "provider Adjustment".
+func TestRule_ProviderAdjustments(t *testing.T) {
+	body := sampleBody(t)
+
+	for _, n := range []int{1, 2, 3, 40} {
+		t.Run(fmt.Sprintf("%d PLB", n), func(t *testing.T) {
+			raw := build(with(body, repeat(n, "PLB*1003814971*20221231*WO:CLAIM%d*100.00")...))
+
+			f, err := parse(raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, f.String())
+
+			paths := transactionPaths(t, f)
+			require.Equal(t, n, count(paths, "provider Adjustment/PLB"))
+			require.Equal(t, "provider Adjustment/PLB", paths[len(paths)-1])
+		})
+	}
+
+	t.Run("PLB without claims", func(t *testing.T) {
+		raw := build(with(body[:index(t, body, "LX*", 1)], plb, plb))
+
+		f, err := parse(raw)
+		require.NoError(t, err)
+		require.Equal(t, raw, f.String())
+		require.Equal(t, 2, count(transactionPaths(t, f), "provider Adjustment/PLB"))
+	})
+
+	t.Run("PLB with six adjustments", func(t *testing.T) {
+		raw := build(with(body, plb,
+			"PLB*1003814971*20221231*WO:A*1.00*FB:B*2.00*L6:C*3.00*72:D*4.00*CS:E*5.00*IR:F*6.00"))
+
+		f, err := parse(raw)
+		require.NoError(t, err)
+		require.Equal(t, raw, f.String())
+	})
+}
+
 // Variants of the sample which are valid. Each is written back as it was read.
 func TestRule_Accepts(t *testing.T) {
 	body := sampleBody(t)
