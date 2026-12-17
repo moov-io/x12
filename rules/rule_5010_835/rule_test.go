@@ -269,6 +269,23 @@ func TestRule_Accepts(t *testing.T) {
 		paths map[string]int
 	}{
 		{
+			name: "four additional payer identifications",
+			body: after(t, body, "N4*BIRMINGHAM", 1, "REF*2U*1", "REF*EO*2", "REF*HI*3", "REF*NF*4"),
+			paths: map[string]int{
+				"1000A/REF": 4,
+			},
+		},
+		{
+			// The other subscriber is sent with a corrected priority payer
+			name: "other subscriber",
+			body: after(t, body, "NM1*82*", 1,
+				"NM1*PR*2*SYNTHETIC PRIORITY PLAN*****PI*67890",
+				"NM1*GB*1*SAMPLE*ROBIN****MI*W987654321"),
+			paths: map[string]int{
+				"2000/2100/NM1": 4,
+			},
+		},
+		{
 			name: "payer contacts in the order of the guide",
 			// The web site is sent only when a service has a health care policy identification (REF*0K)
 			body: after(t, replace(t, body, "PER*BL*", 1, "PER*CX*DESK*TE*8005550100", "PER*BL*PROVIDER SERVICE", "PER*IC**UR*www.example.com"),
@@ -359,6 +376,17 @@ func TestRule_Rejects(t *testing.T) {
 		{
 			name: "payer without a contact",
 			body: replace(t, body, "PER*BL*", 1),
+		},
+		{
+			name: "five additional payer identifications",
+			body: after(t, body, "N4*BIRMINGHAM", 1, "REF*2U*1", "REF*EO*2", "REF*HI*3", "REF*NF*4", "REF*2U*5"),
+		},
+		{
+			name: "two other subscribers",
+			body: after(t, body, "NM1*82*", 1,
+				"NM1*PR*2*SYNTHETIC PRIORITY PLAN*****PI*67890",
+				"NM1*GB*1*SAMPLE*ROBIN****MI*W987654321",
+				"NM1*GB*1*SAMPLE*ALEX****MI*W987654322"),
 		},
 		{
 			name: "three references in the header",
