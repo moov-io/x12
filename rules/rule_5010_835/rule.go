@@ -160,7 +160,7 @@ var L2000Rule = rules.SegmentSetRule{
 	0: rules.SegmentRule{
 		Name:        "LX",
 		Description: "HEADER INFORMATION - 2000",
-		Mask:        rules.MASK_OPTIONAL,
+		Mask:        rules.MASK_REQUIRED,
 		Elements: rules.ElementSetRule{
 			"01": {Mask: rules.MASK_REQUIRED},
 		},
@@ -553,7 +553,7 @@ var L2110Rule = rules.SegmentSetRule{
 	0: rules.SegmentRule{
 		Name:        "SVC",
 		Description: "SERVICE PAYMENT INFORMATION - 2110",
-		Mask:        rules.MASK_OPTIONAL,
+		Mask:        rules.MASK_REQUIRED,
 		Elements: rules.ElementSetRule{
 			"01": {
 				Mask: rules.MASK_REQUIRED,

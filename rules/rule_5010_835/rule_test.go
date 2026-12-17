@@ -427,6 +427,40 @@ func TestRule_Rejects(t *testing.T) {
 			body: with(body, "LX*2"),
 		},
 		{
+			name: "service segments without SVC",
+			body: replace(t, body, "SVC*", 1),
+		},
+		{
+			name: "second service without SVC",
+			body: with(body, "DTM*472*20220806", "CAS*CO*45*10.00"),
+		},
+		{
+			// Each CAS uses its six adjustments before another CAS repeats the group code
+			name: "one hundred adjustments of a service",
+			body: after(t, body, "CAS*PR*", 1, repeat(99, "CAS*CO*45*%d.00**45*1.00**45*1.00**45*1.00**45*1.00**45*1.00")...),
+		},
+		{
+			name: "one hundred remark codes of a service",
+			body: with(body, repeat(100, "LQ*HE*N%d")...),
+		},
+		{
+			name: "three dates of a service",
+			body: after(t, body, "DTM*472*", 1, "DTM*150*20220805", "DTM*151*20220805"),
+		},
+		{
+			name: "sixteen references of a claim",
+			body: after(t, body, "REF*CE*", 1, repeat(14, "REF*1A*PROVIDER %d")...),
+		},
+		{
+			// Past the max, a REF started a 2110 loop without an SVC
+			name: "twenty-five references of a service",
+			body: after(t, body, "REF*6R*", 1, repeat(24, "REF*1A*PROVIDER %d")...),
+		},
+		{
+			name: "claims without LX",
+			body: replace(t, body, "LX*", 1),
+		},
+		{
 			name: "claims without LX or a provider summary",
 			body: replace(t, replace(t, body, "LX*", 1), "TS3*", 1),
 		},

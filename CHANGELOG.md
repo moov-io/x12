@@ -24,6 +24,7 @@ BUG FIXES
 - rules: a 5010 835 has any number of PLB segments, with or without claims; a second PLB was rejected
 - rules: a 5010 835 claim accepts the other subscriber name (`NM1*GB`), and the payer has up to four additional identifications (`REF`); both were rejected
 - rules: loop 2400 of the 5010 837P rule carries the segments which follow the dates (QTY, CN1, REF, AMT, NTE and HCP), so a service line with a line item control number (`REF*6R`) is accepted
+- rules: in a 5010 835, each loop 2000 starts with LX and each loop 2110 with SVC, as the guide requires. Without them, a segment past a limit started a new loop, so a service could have more than 99 CAS or LQ, and its DTM and REF limits did not hold
 
 ## v0.1.1 (Released 2026-09-25)
 
