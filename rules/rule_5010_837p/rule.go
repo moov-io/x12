@@ -2351,7 +2351,7 @@ var L2000CRule = rules.SegmentSetRule{
 		Description: "PATIENT HIERARCHICAL LEVEL - 2000C",
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
-			"02": {Mask: rules.MASK_NOTUSED},
+			"02": {Mask: rules.MASK_REQUIRED},
 			"03": {AcceptValues: []string{"23"}},
 			"04": {AcceptValues: []string{"0"}},
 		},
@@ -2383,10 +2383,10 @@ var L2010CARule = rules.SegmentSetRule{
 			"01": {AcceptValues: []string{"QC"}},
 			"02": {AcceptValues: []string{"1"}},
 			"03": {Mask: rules.MASK_OPTIONAL},
-			"04": {Mask: rules.MASK_NOTUSED},
-			"05": {Mask: rules.MASK_NOTUSED},
+			"04": {Mask: rules.MASK_OPTIONAL},
+			"05": {Mask: rules.MASK_OPTIONAL},
 			"06": {Mask: rules.MASK_NOTUSED},
-			"07": {Mask: rules.MASK_NOTUSED},
+			"07": {Mask: rules.MASK_OPTIONAL},
 			"08": {Mask: rules.MASK_NOTUSED},
 			"09": {Mask: rules.MASK_NOTUSED},
 		},
@@ -2436,7 +2436,7 @@ var L2010CARule = rules.SegmentSetRule{
 	6: rules.SegmentRule{
 		Name:        "PER",
 		Description: "CLAIM INFORMATION - 2010CA",
-		Mask:        rules.MASK_REQUIRED,
+		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"IC"}},
 			"02": {Mask: rules.MASK_OPTIONAL},
@@ -2666,15 +2666,16 @@ var TransactionSetRule = rules.TransactionRule{
 							},
 							2: {
 								Segments:    L2300Rule,
-								Mask:        rules.MASK_REQUIRED,
+								Mask:        rules.MASK_OPTIONAL,
 								RepeatCount: 100,
 								Name:        "2300",
 								Composite:   L2300Composite,
 							},
 							3: {
-								Segments: L2000CRule,
-								Mask:     rules.MASK_OPTIONAL,
-								Name:     "2000C",
+								Segments:    L2000CRule,
+								Mask:        rules.MASK_OPTIONAL,
+								RepeatCount: rules.GREATER_THAN_ONE,
+								Name:        "2000C",
 								Composite: rules.LoopSetRule{
 									0: {
 										Segments: L2010CARule,
