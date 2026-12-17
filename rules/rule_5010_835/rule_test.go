@@ -149,6 +149,18 @@ func transactionPaths(t *testing.T, f *file.File) []string {
 	return segmentPaths(f.Interchanges[0].FunctionalGroups[0].TransactionSets[0].Composite, "")
 }
 
+// loopCount returns how many loops with the given name the loop holds, at any depth.
+func loopCount(loop loops.CompositeLoop, name string) int {
+	var n int
+	for _, child := range loop.SubLoops {
+		if child.Name() == name {
+			n++
+		}
+		n += loopCount(child, name)
+	}
+	return n
+}
+
 func count(values []string, value string) int {
 	var n int
 	for _, v := range values {
@@ -267,6 +279,8 @@ func TestRule_Accepts(t *testing.T) {
 		body []string
 		// paths which the parsed file has, with how many times
 		paths map[string]int
+		// loops which the parsed file has, with how many times
+		loops map[string]int
 	}{
 		{
 			name: "four additional payer identifications",
@@ -296,9 +310,92 @@ func TestRule_Accepts(t *testing.T) {
 				"2000/2100/2110/REF": 2,
 			},
 		},
-		// Not yet a case: the guide allows the REF segments of a service in any order, but the
-		// current rule keeps them in one 2110 loop only in its own order. Other orders parse into
-		// several 2110 loops, and only the first has the SVC.
+		{
+			name: "version identification before the receiver identification",
+			body: replace(t, body, "REF*EV*", 1, "REF*F2*VERSION 1", "REF*EV*592715634"),
+			paths: map[string]int{
+				"/REF": 2,
+			},
+		},
+		{
+			name: "technical contact before the business contact",
+			body: replace(t, body, "PER*BL*", 1, "PER*BL*PROVIDER SERVICE", "PER*CX*DESK*TE*8005550100"),
+			paths: map[string]int{
+				"1000A/PER": 2,
+			},
+		},
+		{
+			// The web site is sent only when a service has a health care policy identification (REF*0K)
+			name: "web site before the technical contacts",
+			body: after(t, replace(t, body, "PER*BL*", 1, "PER*IC**UR*www.example.com", "PER*BL*PROVIDER SERVICE", "PER*BL*EDI DESK*TE*8005550101"),
+				"REF*6R*", 1, "REF*0K*POLICY1"),
+			paths: map[string]int{
+				"1000A/PER": 3,
+			},
+		},
+		{
+			// The other subscriber is sent with a corrected priority payer. The crossover carrier is
+			// sent only when the claim is transferred to it, so it has a case of its own
+			name: "names of a claim in the order of the guide",
+			body: replace(t, body, "NM1*82*", 1,
+				"NM1*IL*1*SAMPLE*HARRY*J***MI*W123456789",
+				"NM1*74*1*SAMPLE*HARRY*M***C*W123456780",
+				"NM1*82*2*SAMPLE CLINIC*****XX*1234567893",
+				"NM1*PR*2*SYNTHETIC PRIORITY PLAN*****PI*67890",
+				"NM1*GB*1*SAMPLE*ROBIN****MI*W987654321"),
+			paths: map[string]int{
+				"2000/2100/NM1": 6,
+			},
+			loops: map[string]int{
+				"2100": 1,
+			},
+		},
+		{
+			// A claim transferred to another payer (CLP02 19) names the crossover carrier
+			name: "crossover carrier",
+			body: after(t, replace(t, body, "CLP*", 1, "CLP*1234567-001*19*4199.68*4000.00*1201.68*13*EDY1X1D880000*13*1"),
+				"NM1*82*", 1, "NM1*TT*2*SYNTHETIC CROSSOVER PLAN*****PI*12345"),
+			paths: map[string]int{
+				"2000/2100/NM1": 3,
+			},
+			loops: map[string]int{
+				"2100": 1,
+			},
+		},
+		{
+			name: "service provider before the insured",
+			body: after(t, body, "NM1*82*", 1, "NM1*IL*1*SAMPLE*HARRY*J***MI*W123456789"),
+			paths: map[string]int{
+				"2000/2100/NM1": 3,
+			},
+		},
+		{
+			name: "rendering provider identification before another claim identification",
+			body: replace(t, body, "REF*1L*", 1, "REF*1A*PROVIDER 1", "REF*1L*1234567-032-00001- U"),
+			paths: map[string]int{
+				"2000/2100/REF": 3,
+			},
+		},
+		{
+			name: "claim received date before the statement dates",
+			body: replace(t, replace(t, body, "DTM*050*", 1), "DTM*232*", 1, "DTM*050*20220805", "DTM*036*20221231", "DTM*232*20220805"),
+			paths: map[string]int{
+				"2000/2100/DTM": 4,
+			},
+		},
+		{
+			// The payer web site (PER*IC) is sent because a service has a health care policy identification
+			name: "line item control number before the other identifications of a service",
+			body: after(t, replace(t, body, "PER*BL*", 1, "PER*BL*PROVIDER SERVICE", "PER*IC**UR*www.example.com"),
+				"REF*6R*", 1, "REF*1S*APG1", "REF*0K*POLICY1", "REF*1A*PROVIDER 1", "REF*LU*LOCATION 1"),
+			paths: map[string]int{
+				"2000/2100/2110/SVC": 1,
+				"2000/2100/2110/REF": 5,
+			},
+			loops: map[string]int{
+				"2110": 1,
+			},
+		},
 		{
 			// Each CAS uses its six adjustments before another CAS repeats the group code
 			name: "ninety-nine adjustments and remark codes of a service",
@@ -358,6 +455,9 @@ func TestRule_Accepts(t *testing.T) {
 			for path, n := range tc.paths {
 				require.Equal(t, n, count(paths, path), path)
 			}
+			for name, n := range tc.loops {
+				require.Equal(t, n, loopCount(f.Interchanges[0].FunctionalGroups[0].TransactionSets[0].Composite, name), name)
+			}
 		})
 	}
 }
@@ -382,11 +482,20 @@ func TestRule_Rejects(t *testing.T) {
 			body: after(t, body, "N4*BIRMINGHAM", 1, "REF*2U*1", "REF*EO*2", "REF*HI*3", "REF*NF*4", "REF*2U*5"),
 		},
 		{
-			name: "two other subscribers",
-			body: after(t, body, "NM1*82*", 1,
+			// The six names after the patient share a max of six; the engine cannot limit each to one
+			name: "seven names after the patient",
+			body: replace(t, body, "NM1*82*", 1,
+				"NM1*IL*1*SAMPLE*HARRY*J***MI*W123456789",
+				"NM1*74*1*SAMPLE*HARRY*M***C*W123456780",
+				"NM1*82*2*SAMPLE CLINIC*****XX*1234567893",
+				"NM1*82*2*SAMPLE CLINIC B*****XX*1234567893",
 				"NM1*PR*2*SYNTHETIC PRIORITY PLAN*****PI*67890",
-				"NM1*GB*1*SAMPLE*ROBIN****MI*W987654321",
-				"NM1*GB*1*SAMPLE*ALEX****MI*W987654322"),
+				"NM1*PR*2*SYNTHETIC PRIORITY PLAN B*****PI*67891",
+				"NM1*GB*1*SAMPLE*ROBIN****MI*W987654321"),
+		},
+		{
+			name: "five dates of a claim",
+			body: after(t, body, "DTM*050*", 1, "DTM*036*20221231", "DTM*232*20220806"),
 		},
 		{
 			name: "three references in the header",
