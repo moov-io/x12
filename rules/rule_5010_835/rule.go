@@ -44,6 +44,7 @@ var L1000ARule = rules.SegmentSetRule{
 	3: rules.SegmentRule{
 		Name:        "REF",
 		Description: "ADDITIONAL PAYER IDENTIFICATION - 1000A",
+		RepeatCount: 4,
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"2U", "EO", "HI", "NF"}},
@@ -382,6 +383,24 @@ var L2100Rule = rules.SegmentSetRule{
 		},
 	},
 	8: rules.SegmentRule{
+		Name:        "NM1",
+		Description: "OTHER SUBSCRIBER NAME - 2100",
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"GB"}},
+			"02": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"1", "2"}},
+			"03": {Mask: rules.MASK_OPTIONAL},
+			"04": {Mask: rules.MASK_OPTIONAL},
+			"05": {Mask: rules.MASK_OPTIONAL},
+			"06": {Mask: rules.MASK_OPTIONAL},
+			"07": {Mask: rules.MASK_OPTIONAL},
+			"08": {Mask: rules.MASK_OPTIONAL},
+			"09": {Mask: rules.MASK_OPTIONAL},
+			"10": {Mask: rules.MASK_OPTIONAL},
+			"11": {Mask: rules.MASK_OPTIONAL},
+		},
+	},
+	9: rules.SegmentRule{
 		Name:        "MIA",
 		Description: "INPATIENT ADJUSTMENT INFORMATION - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -412,7 +431,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"24": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
-	9: rules.SegmentRule{
+	10: rules.SegmentRule{
 		Name:        "MOA",
 		Description: "CLAIM PAYMENT INFORMATION - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -428,7 +447,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"09": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
-	10: rules.SegmentRule{
+	11: rules.SegmentRule{
 		Name:        "REF",
 		Description: "OTHER CLAIM RELATED INFORMATION - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -439,7 +458,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"03": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
-	11: rules.SegmentRule{
+	12: rules.SegmentRule{
 		Name:        "REF",
 		Description: "RENDERING PROVIDER INFORMATION - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -450,7 +469,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"03": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
-	12: rules.SegmentRule{
+	13: rules.SegmentRule{
 		Name:        "DTM",
 		Description: "STATEMENT FORM TO DATE - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -464,7 +483,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"06": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
-	13: rules.SegmentRule{
+	14: rules.SegmentRule{
 		Name:        "DTM",
 		Description: "COVERAGE EXPIRATION DATE - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -477,7 +496,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"06": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
-	14: rules.SegmentRule{
+	15: rules.SegmentRule{
 		Name:        "DTM",
 		Description: "CLAIM RECEIVE DATE - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -490,7 +509,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"06": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
-	15: rules.SegmentRule{
+	16: rules.SegmentRule{
 		Name:        "PER",
 		Description: "CLAIM CONTACT INFORMATION - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -507,7 +526,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"09": {Mask: rules.MASK_NOTUSED},
 		},
 	},
-	16: rules.SegmentRule{
+	17: rules.SegmentRule{
 		Name:        "AMT",
 		Description: "CLAIM SUPPLEMENT INFORMATION - 2100",
 		Mask:        rules.MASK_OPTIONAL,
@@ -518,7 +537,7 @@ var L2100Rule = rules.SegmentSetRule{
 			"03": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
-	17: rules.SegmentRule{
+	18: rules.SegmentRule{
 		Name:        "QTY",
 		Description: "CLAIM SUPPLEMENT INFORMATION QUANTITY - 2100",
 		Mask:        rules.MASK_OPTIONAL,
