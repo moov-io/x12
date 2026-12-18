@@ -21,6 +21,7 @@ BUG FIXES
 - file: a newline (`\n`) segment terminator is read; the scanner no longer strips it as a line break, and `\r\n` line endings are accepted (#27)
 - cmd/x12: `describe_file` reads the segment terminator from the ISA segment, so it detects the rule of a file with a newline terminator and parses the file with that terminator; an ISA segment that is not fixed width keeps the default `~` terminator (#65)
 - file: an interchange larger than 64 KiB is read; it was dropped, and `Parse` returned no error. `Parse` also returns read errors
+- file: interchanges are split at the next ISA segment. `ISA` or `IEA` inside an element (a patient named LISA, ISAAC or VIEAU) split the interchange and `Parse` failed, and with three or more interchanges the middle ones were dropped without an error. A last interchange without an IEA segment is now an error; it was dropped
 - rules: a 5010 835 has any number of PLB segments, with or without claims; a second PLB was rejected
 - rules: a 5010 835 claim accepts the other subscriber name (`NM1*GB`), and the payer has up to four additional identifications (`REF`); both were rejected
 - rules: the 5010 837P rule accepts a patient who is not the subscriber (loop 2000C): a subscriber needs no claim of their own, loop 2000C repeats, the patient contact (`PER`) of loop 2010CA is optional, and the first name, middle name and suffix of the patient are kept

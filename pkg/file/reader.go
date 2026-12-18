@@ -6,6 +6,7 @@ package file
 
 import (
 	"bufio"
+	"bytes"
 	"io"
 	"math"
 	"strconv"
@@ -84,24 +85,29 @@ func NewScanner(fd io.Reader, args ...string) Scanner { // init scan
 	return scanner
 }
 
-func (b *Scanner) getInterchangeTerminatorPosition(input string, atEOF bool) int {
-	startPos1 := strings.Index(input, "ISA")
-	startPos2 := strings.LastIndex(input, "ISA")
+var (
+	isaID     = []byte("ISA")
+	ieaID     = []byte("IEA")
+	isaHeader = []byte("ISA" + util.DataElementSeparator)
+)
 
-	if startPos1 < 0 && startPos2 < 0 {
+func (b *Scanner) getInterchangeTerminatorPosition(input []byte, atEOF bool) int {
+	startPos := bytes.Index(input, isaID)
+	if startPos < 0 {
 		return 0
 	}
 
-	if (startPos1 != -1 && startPos2 != -1) && (startPos1 != startPos2) {
-		return startPos2
+	// The interchange ends where the next ISA segment starts
+	if nextPos := b.indexSegment(input, isaID, startPos+len(isaID)); nextPos >= 0 {
+		return nextPos
 	}
 
-	endPos := strings.Index(input, "IEA")
+	endPos := b.indexSegment(input, ieaID, startPos)
 	if endPos == -1 {
 		return 0
 	}
 
-	tPos := strings.Index(input[endPos:], b.terminator)
+	tPos := bytes.Index(input[endPos:], []byte(b.terminator))
 	if tPos == -1 {
 		if atEOF {
 			return len(input)
@@ -112,16 +118,70 @@ func (b *Scanner) getInterchangeTerminatorPosition(input string, atEOF bool) int
 	return tPos + endPos + 1
 }
 
+// indexSegment returns the index of the first segment with the given ID at or after from, or -1.
+// A segment starts after a segment terminator and any line breaks, so the ID inside an element
+// (ISA in a name like LISA, IEA in a name like VIEAU) is not a match.
+func (b *Scanner) indexSegment(input, id []byte, from int) int {
+	for from < len(input) {
+		i := bytes.Index(input[from:], id)
+		if i < 0 {
+			return -1
+		}
+		pos := from + i
+		if b.endsWithTerminator(input[:pos]) {
+			return pos
+		}
+		from = pos + len(id)
+	}
+	return -1
+}
+
+// endsWithTerminator reports whether s ends with the segment terminator, followed by any line breaks.
+// Line breaks are removed one byte at a time, so a "\r" terminator before a "\n" is still found.
+func (b *Scanner) endsWithTerminator(s []byte) bool {
+	terminator := []byte(b.terminator)
+	for {
+		if bytes.HasSuffix(s, terminator) {
+			return true
+		}
+		if !bytes.HasSuffix(s, []byte("\n")) && !bytes.HasSuffix(s, []byte("\r")) {
+			return false
+		}
+		s = s[:len(s)-1]
+	}
+}
+
+// hasISAHeader reports whether data has the start of an ISA segment: "ISA" and the
+// element separator, not preceded by a letter or a digit. Text such as "Paid by VISA"
+// or "ISAAC" is not one.
+func hasISAHeader(data []byte) bool {
+	for from := 0; ; {
+		i := bytes.Index(data[from:], isaHeader)
+		if i < 0 {
+			return false
+		}
+		pos := from + i
+		if pos == 0 || !isLetterOrDigit(data[pos-1]) {
+			return true
+		}
+		from = pos + 1
+	}
+}
+
+func isLetterOrDigit(c byte) bool {
+	return 'a' <= c && c <= 'z' || 'A' <= c && c <= 'Z' || '0' <= c && c <= '9'
+}
+
 func (b *Scanner) scanInterChange(data []byte, atEOF bool) (advance int, token []byte, err error) {
-	if atEOF && len(data) == 0 {
+	if !atEOF || len(data) == 0 {
+		// The input is split into interchanges once all of it is read
 		return 0, nil, nil
 	}
 
-	line := string(data)
-	pos := b.getInterchangeTerminatorPosition(line, atEOF)
-	if b.getInterchangeTerminatorPosition(line, atEOF) < 0 || !atEOF {
-		// need more data
-		return 0, nil, nil
+	pos := b.getInterchangeTerminatorPosition(data, atEOF)
+	if pos == 0 && hasISAHeader(data) {
+		// The last interchange has no IEA segment
+		return 0, nil, util.NewFindSegmentError("iea")
 	}
 
 	return pos, data[:pos], nil
