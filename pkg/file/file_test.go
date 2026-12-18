@@ -320,6 +320,84 @@ func TestFileLargerThanScannerBuffer(t *testing.T) {
 	require.Equal(t, raw, f.String())
 }
 
+func TestFileSegmentIDInsideElement(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+
+	// ISA or IEA inside an element does not start or end an interchange
+	for _, patient := range []string{"NM1*QC*1*SMITH*LISA*", "NM1*QC*1*SMITH*ISAAC*", "NM1*QC*1*VIEAU*ANNE*"} {
+		t.Run(patient, func(t *testing.T) {
+			raw := strings.Replace(compact, "NM1*QC*1*KAUSIK*BAND*", patient, 1)
+			require.NotEqual(t, compact, raw)
+
+			f := NewFile(&rule_5010_835.InterchangeRule)
+			require.NoError(t, f.Parse(NewScanner(strings.NewReader(raw))))
+			require.NoError(t, f.Validate())
+			require.Len(t, f.Interchanges, 1)
+			require.Equal(t, raw, f.String())
+		})
+	}
+}
+
+func TestFileThreeInterchanges(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+
+	numbers := []string{"000054045", "000054046", "000054047"}
+	var raw string
+	for _, number := range numbers {
+		raw += strings.ReplaceAll(compact, "000054045", number)
+	}
+
+	f := NewFile(&rule_5010_835.InterchangeRule)
+	require.NoError(t, f.Parse(NewScanner(strings.NewReader(raw))))
+	require.NoError(t, f.Validate())
+	require.Len(t, f.Interchanges, len(numbers))
+	for i, number := range numbers {
+		require.Equal(t, number, f.Interchanges[i].ISA.InterchangeControlNumber)
+	}
+	require.Equal(t, raw, f.String())
+}
+
+func TestFileTruncatedInterchange(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+	cut := strings.Index(compact, "NM1*QC*1*KAUSIK*BAND*") + len("NM1*QC*1*KAUSIK*BAND*")
+
+	// The second interchange ends in the middle, with and without IEA inside an element,
+	// and after text before its ISA segment
+	for name, second := range map[string]string{
+		"IEA in an element": strings.Replace(compact[:cut], "NM1*QC*1*KAUSIK*BAND*", "NM1*QC*1*VIEAU*ANNE*", 1),
+		"no IEA":            compact[:cut],
+		"text before ISA":   "\nsecond file: " + compact[:cut],
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := NewFile(&rule_5010_835.InterchangeRule)
+			err := f.Parse(NewScanner(strings.NewReader(compact + second)))
+			require.ErrorContains(t, err, "unable to find iea segment")
+		})
+	}
+}
+
+func TestFileTextAfterInterchange(t *testing.T) {
+	sample, err := os.ReadFile(filepath.Join("..", "..", "examples", "example_5010_835", "sample2.txt"))
+	require.NoError(t, err)
+	compact := strings.NewReplacer("\r", "", "\n", "").Replace(string(sample))
+
+	// Text after the last interchange is not an interchange, even when it holds the letters ISA
+	for _, text := range []string{"\nPaid by VISA\n", "Paid by VISA", "\nISAAC signed this file\n"} {
+		t.Run(text, func(t *testing.T) {
+			f := NewFile(&rule_5010_835.InterchangeRule)
+			require.NoError(t, f.Parse(NewScanner(strings.NewReader(compact+text))))
+			require.NoError(t, f.Validate())
+			require.Len(t, f.Interchanges, 1)
+		})
+	}
+}
+
 func TestFileReadError(t *testing.T) {
 	f := NewFile(&rule_5010_835.InterchangeRule)
 	err := f.Parse(NewScanner(iotest.ErrReader(errors.New("read failed"))))

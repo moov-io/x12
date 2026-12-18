@@ -265,3 +265,305 @@ func TestRule_LineSegmentsRejects(t *testing.T) {
 	_, err := parse(build(t, swapped))
 	require.Error(t, err)
 }
+
+// replace returns a copy of body where the nth segment which starts with prefix is replaced.
+// Without replacements the segment is removed.
+func replace(t *testing.T, body []string, prefix string, nth int, with ...string) []string {
+	t.Helper()
+
+	i := index(t, body, prefix, nth)
+	out := append([]string{}, body[:i]...)
+	out = append(out, with...)
+	return append(out, body[i+1:]...)
+}
+
+// join returns the parts as one list of segments.
+func join(parts ...[]string) []string {
+	var out []string
+	for _, part := range parts {
+		out = append(out, part...)
+	}
+	return out
+}
+
+// sampleShapes returns the parts of the example file a file with other subscribers and patients is made of:
+// the segments before the first subscriber, and the first claim of the file.
+func sampleShapes(t *testing.T) (header []string, claim []string) {
+	t.Helper()
+
+	_, body, _ := sampleParts(t)
+
+	return body[:index(t, body, "HL*2*", 1)], body[index(t, body, "CLM*", 1):index(t, body, "HL*3*", 1)]
+}
+
+// subscriber returns loop 2000B without a claim. A subscriber who is the patient has no children.
+func subscriber(id string, isPatient bool) []string {
+	hl, sbr := "HL*"+id+"*1*22*1", "SBR*P********CI"
+	if isPatient {
+		hl, sbr = "HL*"+id+"*1*22*0", "SBR*P*18*******CI"
+	}
+	return []string{
+		hl,
+		sbr,
+		"NM1*IL*1*SMITH*JOHN****MI*505XXXX",
+		"N3*2345 NORTH RD",
+		"N4*SPRINGFIELD*NY*11111",
+		"DMG*D8*19950101*F",
+		"NM1*PR*2*BLUE CROSS*****PI*XX123A",
+	}
+}
+
+// patient returns loops 2000C and 2010CA without a claim.
+func patient(id, parent, firstName string) []string {
+	return []string{
+		"HL*" + id + "*" + parent + "*23*0",
+		"PAT*19",
+		"NM1*QC*1*SMITH*" + firstName,
+		"N3*2345 NORTH RD",
+		"N4*SPRINGFIELD*NY*11111",
+		"DMG*D8*20100101*M",
+	}
+}
+
+func TestRule_Patients(t *testing.T) {
+	header, claim := sampleShapes(t)
+
+	second := replace(t, claim, "CLM*", 1, "CLM*1029353-04*553.96***11<B<1*Y*A*Y*Y")
+
+	cases := []struct {
+		name     string
+		body     []string
+		expected map[string]int
+	}{
+		{
+			name: "subscriber with a claim of their own",
+			body: join(header, subscriber("2", true), claim),
+			expected: map[string]int{
+				"2000A/2000B/HL":           1,
+				"2000A/2000B/2300/CLM":     1,
+				"2000A/2000B/2000C/HL":     0,
+				"2000A/2000B/2300/2400/LX": 4,
+			},
+		},
+		{
+			name: "subscriber with two claims of their own",
+			body: join(header, subscriber("2", true), claim, second),
+			expected: map[string]int{
+				"2000A/2000B/HL":       1,
+				"2000A/2000B/2300/CLM": 2,
+				"2000A/2000B/2000C/HL": 0,
+			},
+		},
+		{
+			name: "subscriber with the claim of one dependent and none of their own",
+			body: join(header, subscriber("2", false), patient("3", "2", "BOBBY"), claim),
+			expected: map[string]int{
+				"2000A/2000B/HL":                   1,
+				"2000A/2000B/2300/CLM":             0,
+				"2000A/2000B/2000C/HL":             1,
+				"2000A/2000B/2000C/PAT":            1,
+				"2000A/2000B/2000C/2010CA/NM1":     1,
+				"2000A/2000B/2000C/2010CA/N3":      1,
+				"2000A/2000B/2000C/2010CA/N4":      1,
+				"2000A/2000B/2000C/2010CA/DMG":     1,
+				"2000A/2000B/2000C/2010CA/PER":     0,
+				"2000A/2000B/2000C/2300/CLM":       1,
+				"2000A/2000B/2000C/2300/HI":        1,
+				"2000A/2000B/2000C/2300/2310A/NM1": 1,
+				"2000A/2000B/2000C/2300/2400/LX":   4,
+				"2000A/2000B/2000C/2300/2400/SV1":  4,
+				"2000A/2000B/2000C/2300/2400/DTP":  4,
+			},
+		},
+		{
+			name: "dependent with two claims",
+			body: join(header, subscriber("2", false), patient("3", "2", "BOBBY"), claim, second),
+			expected: map[string]int{
+				"2000A/2000B/2300/CLM":       0,
+				"2000A/2000B/2000C/HL":       1,
+				"2000A/2000B/2000C/2300/CLM": 2,
+			},
+		},
+		{
+			name: "subscriber with two dependents",
+			body: join(header, subscriber("2", false),
+				patient("3", "2", "BOBBY"), claim,
+				patient("4", "2", "SALLY"), second),
+			expected: map[string]int{
+				"2000A/2000B/HL":                 1,
+				"2000A/2000B/2300/CLM":           0,
+				"2000A/2000B/2000C/HL":           2,
+				"2000A/2000B/2000C/2010CA/NM1":   2,
+				"2000A/2000B/2000C/2300/CLM":     2,
+				"2000A/2000B/2000C/2300/2400/LX": 8,
+			},
+		},
+		{
+			name: "subscriber with a claim of their own and a dependent",
+			body: join(header,
+				replace(t, subscriber("2", true), "HL*2*", 1, "HL*2*1*22*1"), claim,
+				patient("3", "2", "BOBBY"), second),
+			expected: map[string]int{
+				"2000A/2000B/HL":                 1,
+				"2000A/2000B/2300/CLM":           1,
+				"2000A/2000B/2300/2400/LX":       4,
+				"2000A/2000B/2000C/HL":           1,
+				"2000A/2000B/2000C/2300/CLM":     1,
+				"2000A/2000B/2000C/2300/2400/LX": 4,
+			},
+		},
+		{
+			name: "subscriber with a claim of their own and two dependents",
+			body: join(header,
+				replace(t, subscriber("2", true), "HL*2*", 1, "HL*2*1*22*1"), claim,
+				patient("3", "2", "BOBBY"), second,
+				patient("4", "2", "SALLY"), claim),
+			expected: map[string]int{
+				"2000A/2000B/2300/CLM":       1,
+				"2000A/2000B/2000C/HL":       2,
+				"2000A/2000B/2000C/2300/CLM": 2,
+			},
+		},
+		{
+			name: "dependent between two subscribers with claims of their own",
+			body: join(header,
+				subscriber("2", true), claim,
+				subscriber("3", false), patient("4", "3", "BOBBY"), second,
+				subscriber("5", true), claim),
+			expected: map[string]int{
+				"2000A/2000B/HL":             3,
+				"2000A/2000B/2300/CLM":       2,
+				"2000A/2000B/2000C/HL":       1,
+				"2000A/2000B/2000C/2300/CLM": 1,
+			},
+		},
+		{
+			name: "two subscribers, each with a dependent",
+			body: join(header,
+				subscriber("2", false), patient("3", "2", "BOBBY"), claim,
+				subscriber("4", false), patient("5", "4", "SALLY"), second),
+			expected: map[string]int{
+				"2000A/2000B/HL":             2,
+				"2000A/2000B/2300/CLM":       0,
+				"2000A/2000B/2000C/HL":       2,
+				"2000A/2000B/2000C/2300/CLM": 2,
+			},
+		},
+		{
+			// One patient carries every segment to check their order and place. A real patient carries
+			// a date of death, a weight and a pregnancy indicator (PAT05 to PAT09), and the property and
+			// casualty REF and PER, only when the guide calls for them
+			name: "patient with every segment of loops 2000C and 2010CA",
+			body: join(header, subscriber("2", false),
+				[]string{
+					"HL*3*2*23*0",
+					"PAT*19****D8*20070119*01*146.5*Y",
+					"NM1*QC*1*SMITH*BOBBY*T**JR",
+					"N3*2345 NORTH RD*APT 2",
+					"N4*SPRINGFIELD*NY*11111",
+					"DMG*D8*20100101*M",
+					"REF*Y4*CLAIM1",
+					"REF*SY*000221111",
+					"PER*IC*JANE SMITH*TE*5551234567*EX*12",
+				}, claim),
+			expected: map[string]int{
+				"2000A/2000B/2000C/PAT":        1,
+				"2000A/2000B/2000C/2010CA/REF": 2,
+				"2000A/2000B/2000C/2010CA/PER": 1,
+				"2000A/2000B/2000C/2300/CLM":   1,
+			},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := build(t, tc.body)
+
+			f, err := parse(raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, f.String())
+
+			paths := transactionPaths(t, f)
+			require.Len(t, paths, len(tc.body))
+			for path, n := range tc.expected {
+				require.Equal(t, n, count(paths, path), path)
+			}
+		})
+	}
+}
+
+func TestRule_PatientsRejects(t *testing.T) {
+	header, claim := sampleShapes(t)
+
+	dependent := patient("3", "2", "BOBBY")
+
+	// The file is valid before it is changed
+	_, err := parse(build(t, join(header, subscriber("2", false), dependent, claim)))
+	require.NoError(t, err)
+
+	cases := []struct {
+		name string
+		body []string
+	}{
+		{
+			name: "patient loop without a claim",
+			body: join(header, subscriber("2", false), dependent),
+		},
+		{
+			name: "patient loop without a claim before the next subscriber",
+			body: join(header, subscriber("2", false), dependent, subscriber("4", true), claim),
+		},
+		{
+			name: "first of two patient loops without a claim",
+			body: join(header, subscriber("2", false), dependent, patient("4", "2", "SALLY"), claim),
+		},
+		{
+			name: "patient loop without PAT",
+			body: join(header, subscriber("2", false), replace(t, dependent, "PAT*", 1), claim),
+		},
+		{
+			name: "patient who is the subscriber",
+			body: join(header, subscriber("2", false), replace(t, dependent, "PAT*", 1, "PAT*18"), claim),
+		},
+		{
+			name: "patient loop without a name",
+			body: join(header, subscriber("2", false), replace(t, dependent, "NM1*QC*", 1), claim),
+		},
+		{
+			name: "patient named as a subscriber",
+			body: join(header, subscriber("2", false),
+				replace(t, dependent, "NM1*QC*", 1, "NM1*IL*1*SMITH*BOBBY"), claim),
+		},
+		{
+			name: "patient without an address",
+			body: join(header, subscriber("2", false), replace(t, dependent, "N3*", 1), claim),
+		},
+		{
+			name: "patient without a city",
+			body: join(header, subscriber("2", false), replace(t, dependent, "N4*", 1), claim),
+		},
+		{
+			name: "patient without a date of birth",
+			body: join(header, subscriber("2", false), replace(t, dependent, "DMG*", 1), claim),
+		},
+		{
+			name: "patient level with children",
+			body: join(header, subscriber("2", false), replace(t, dependent, "HL*", 1, "HL*3*2*23*1"), claim),
+		},
+		{
+			name: "patient level before the payer of the subscriber",
+			body: join(header, replace(t, subscriber("2", false), "NM1*PR*", 1), dependent, claim),
+		},
+		{
+			name: "patient contact without a telephone number",
+			body: join(header, subscriber("2", false), dependent, []string{"PER*IC*JANE SMITH*EM*JANE@EXAMPLE.COM"}, claim),
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			_, err := parse(build(t, tc.body))
+			require.Error(t, err)
+		})
+	}
+}
