@@ -1,8 +1,43 @@
 ## Unreleased
 
+BUG FIXES
+
+- cmd/x12: `describe_file` reads the segment terminator after ISA16, so it reads an ISA segment that is not padded to the fixed width. Before, such a file used the default `~` terminator
+- file: interchanges are split at the next ISA segment. `ISA` or `IEA` inside an element (a patient named LISA, ISAAC or VIEAU) split the interchange and `Parse` failed, and with three or more interchanges the middle ones were dropped without an error. A last interchange without an IEA segment is now an error; it was dropped
+- rules: a 5010 835 accepts the other subscriber name (`NM1*GB`), and the payer has up to four additional identifications (`REF`); both were rejected
+- rules: the 5010 837P rule accepts a patient who is not the subscriber (loop 2000C): a subscriber needs no claim of their own, loop 2000C repeats, the patient contact (`PER`) of loop 2010CA is optional, and the first name, middle name and suffix of the patient are kept
+- rules: loop 2400 of the 5010 837P rule carries the segments which follow the dates (QTY, CN1, REF, AMT, NTE and HCP), so a service line with a line item control number (`REF*6R`) is accepted
+- rules: segments which the 5010 835 guide lists at one position are accepted in any order: the header REF, the payer PER, the claim NM1 after the patient, the claim REF and DTM, and the service REF. Each group has one entry with the combined max, so the engine no longer checks the max of each kind, that a technical contact (`PER*BL`) is among the payer contacts, or NM102 and NM108 by name. MIA and MOA are named inpatient and outpatient adjudication
+- rules: in a 5010 835, each loop 2000 starts with LX and each loop 2110 with SVC, as the guide requires. Without them, a segment past a limit started a new loop, so a service could have more than 99 CAS or LQ, and its DTM and REF limits did not hold
+
+## v0.2.2 (Released 2026-12-17)
+
+BUG FIXES
+
+- rules: a 5010 835 has any number of PLB segments, with or without claims; a second PLB was rejected
+
+## v0.2.1 (Released 2026-12-15)
+
+BUG FIXES
+
+- file: an interchange larger than 64 KiB is read; it was dropped, and `Parse` returned no error. `Parse` also returns read errors
+
+## v0.2.0 (Released 2026-12-10)
+
 ADDITIONS
 
 - Add the CL1 segment (institutional claim code)
+
+BUG FIXES
+
+- segments: SVC06 keeps the whole submitted procedure, like SVC01; it was read with the five-part dental composite, which dropped the fourth modifier and the description (`SVC.Field6` is now a `*ServiceProcedure`)
+- segments: write an SV2 segment without a procedure code as `SV2*0120**100*UN*1`, not with `<nil>`, and validate SV201 and SV202 with their own rules
+- segments: an HI segment has up to twelve codes
+- file: a newline (`\n`) segment terminator is read; the scanner no longer strips it as a line break, and `\r\n` line endings are accepted (#27)
+- cmd/x12: `describe_file` reads the segment terminator from the ISA segment, so it detects the rule of a file with a newline terminator and parses the file with that terminator; an ISA segment that is not fixed width keeps the default `~` terminator (#65)
+- util: an invalid regular expression in an element rule returns an error, and a value that is not a struct returns nil
+
+## v0.1.2 (Released 2026-11-23)
 
 IMPROVEMENTS
 
@@ -15,19 +50,7 @@ IMPROVEMENTS
 BUG FIXES
 
 - rules: correct the names of the `rule_5010_835` and `rule_4010_837I` rules
-- segments: SVC06 keeps the whole submitted procedure, like SVC01; it was read with the five-part dental composite, which dropped the fourth modifier and the description (`SVC.Field6` is now a `*ServiceProcedure`)
-- segments: write an SV2 segment without a procedure code as `SV2*0120**100*UN*1`, not with `<nil>`, and validate SV201 and SV202 with their own rules
-- segments: an HI segment has up to twelve codes
-- file: a newline (`\n`) segment terminator is read; the scanner no longer strips it as a line break, and `\r\n` line endings are accepted (#27)
-- cmd/x12: `describe_file` reads the segment terminator from the ISA segment, so it detects the rule of a file with a newline terminator and parses the file with that terminator; an ISA segment that is not fixed width keeps the default `~` terminator (#65)
-- file: an interchange larger than 64 KiB is read; it was dropped, and `Parse` returned no error. `Parse` also returns read errors
-- file: interchanges are split at the next ISA segment. `ISA` or `IEA` inside an element (a patient named LISA, ISAAC or VIEAU) split the interchange and `Parse` failed, and with three or more interchanges the middle ones were dropped without an error. A last interchange without an IEA segment is now an error; it was dropped
-- rules: a 5010 835 has any number of PLB segments, with or without claims; a second PLB was rejected
-- rules: a 5010 835 claim accepts the other subscriber name (`NM1*GB`), and the payer has up to four additional identifications (`REF`); both were rejected
-- rules: the 5010 837P rule accepts a patient who is not the subscriber (loop 2000C): a subscriber needs no claim of their own, loop 2000C repeats, the patient contact (`PER`) of loop 2010CA is optional, and the first name, middle name and suffix of the patient are kept
-- rules: loop 2400 of the 5010 837P rule carries the segments which follow the dates (QTY, CN1, REF, AMT, NTE and HCP), so a service line with a line item control number (`REF*6R`) is accepted
-- rules: segments which the 5010 835 guide lists at one position are accepted in any order: the header REF, the payer PER, the claim NM1 after the patient, the claim REF and DTM, and the service REF. Each group has one entry with the combined max, so the engine no longer checks the max of each kind, that a technical contact (`PER*BL`) is among the payer contacts, or NM102 and NM108 by name. MIA and MOA are named inpatient and outpatient adjudication
-- rules: in a 5010 835, each loop 2000 starts with LX and each loop 2110 with SVC, as the guide requires. Without them, a segment past a limit started a new loop, so a service could have more than 99 CAS or LQ, and its DTM and REF limits did not hold
+- util: put the segment line and error stack in the correct order (#53)
 
 ## v0.1.1 (Released 2026-09-25)
 

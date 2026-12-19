@@ -150,11 +150,70 @@ func TestRun_DescribeFile(t *testing.T) {
 		require.Contains(t, stdout, "Using rule 5010_835")
 	})
 
+	t.Run("STP 820 sample with an unpadded ISA segment and a backslash terminator", func(t *testing.T) {
+		path := sample("example_stp_820", "sample.txt")
+
+		_, _, terminator, err := readISA(string(mustRead(t, path)))
+		require.NoError(t, err)
+		require.Equal(t, "\\", terminator)
+
+		// The sample is read with the backslash terminator. Its GS08 value is 004010,
+		// and the stp_820 rule accepts 004010STP820, so GS08 is rejected.
+		code, _, stderr := runCLI(t, "describe_file", "-rule", "stp_820", path)
+		require.Equal(t, 1, code)
+		require.Contains(t, stderr, "unable to parse gs's element (08)")
+		require.NotContains(t, stderr, "unable to find iea segment")
+
+		// With the GS08 value of the rule, the sample is parsed and validated.
+		data := strings.Replace(string(mustRead(t, path)), "*004010\\", "*004010STP820\\", 1)
+		require.Contains(t, data, "004010STP820")
+		fixed := filepath.Join(t.TempDir(), "stp820.txt")
+		require.NoError(t, os.WriteFile(fixed, []byte(data), 0600))
+
+		code, stdout, stderr := runCLI(t, "describe_file", "-validate", fixed)
+		require.Equal(t, 0, code, stderr)
+		require.Contains(t, stdout, "Using rule stp_820")
+		require.Contains(t, stdout, "The edi file is valid")
+	})
+
+	t.Run("unpadded ISA segment with a backslash terminator", func(t *testing.T) {
+		bs := mustRead(t, sample("example_5010_835", "sample2.txt"))
+
+		data := strings.Replace(string(bs), "00*          *00*          *01*042064683      *30*592715634      *", "00* *00* *01*042064683*30*592715634*", 1)
+		require.NotEqual(t, string(bs), data)
+		data = strings.ReplaceAll(data, "~", "\\")
+		path := filepath.Join(t.TempDir(), "unpadded-backslash.txt")
+		require.NoError(t, os.WriteFile(path, []byte(data), 0600))
+
+		code, stdout, stderr := runCLI(t, "describe_file", "-validate", path)
+		require.Equal(t, 0, code, stderr)
+		require.Contains(t, stdout, "Using rule 5010_835")
+		require.Contains(t, stdout, "The edi file is valid")
+	})
+
 	t.Run("explicit rule", func(t *testing.T) {
 		code, stdout, stderr := runCLI(t, "describe_file", "-rule", "5010_835", "-validate", sample("example_5010_835", "sample1.txt"))
 		require.Equal(t, 0, code, stderr)
 		require.NotContains(t, stdout, "Using rule")
 		require.Contains(t, stdout, "DUMP EDI FILE WITH 835(005010X221A1)")
+	})
+
+	t.Run("line break before ISA16", func(t *testing.T) {
+		bs := mustRead(t, sample("example_5010_835", "sample2.txt"))
+		unpadded := strings.Replace(string(bs), "00*          *00*          *01*042064683      *30*592715634      *", "00* *00* *01*042064683*30*592715634*", 1)
+		require.NotEqual(t, string(bs), unpadded)
+
+		for name, content := range map[string]string{"padded": string(bs), "unpadded": unpadded} {
+			end := strings.Index(content, "~")
+			data := content[:end-1] + "\n" + content[end-1:]
+			path := filepath.Join(t.TempDir(), name+".txt")
+			require.NoError(t, os.WriteFile(path, []byte(data), 0600))
+
+			code, stdout, stderr := runCLI(t, "describe_file", "-validate", path)
+			require.Equal(t, 0, code, name+": "+stderr)
+			require.Contains(t, stdout, "Using rule 5010_835", name)
+			require.Contains(t, stdout, "The edi file is valid", name)
+		}
 	})
 
 	t.Run("unknown rule", func(t *testing.T) {
@@ -252,19 +311,9 @@ func TestDetectRule(t *testing.T) {
 	require.Equal(t, "4010_810", name)
 }
 
-func TestIsFixedWidthISA(t *testing.T) {
-	isa := "ISA*00*          *00*          *ZZ*SENDER         *ZZ*RECEIVER       *120419*2125*^*00501*000002120*0*P*:~"
-	require.Len(t, isa, 106)
-	require.True(t, isFixedWidthISA(isa, "*"))
-
-	// Not fixed width
-	require.False(t, isFixedWidthISA("ISA*00* *00* *ZZ*SENDER*ZZ*RECEIVER*120419*2125*^*00501*000002120*0*P*:~", "*"))
-	require.False(t, isFixedWidthISA("ISA*00*", "*"))
-
-	// One separator is not in its position, for each position of the layout
-	for _, pos := range []int{3, 6, 17, 20, 31, 34, 50, 53, 69, 76, 81, 83, 89, 99, 101, 103} {
-		moved := []byte(isa)
-		moved[pos] = 'X'
-		require.False(t, isFixedWidthISA(string(moved), "*"), "position %d", pos)
-	}
+func mustRead(t *testing.T, path string) []byte {
+	t.Helper()
+	bs, err := os.ReadFile(path)
+	require.NoError(t, err)
+	return bs
 }
