@@ -421,6 +421,7 @@ var L2010BBRule = rules.SegmentSetRule{
 	3: rules.SegmentRule{
 		Name:        "REF",
 		Description: "SECONDARY IDENTIFICATION - 2010BB",
+		RepeatCount: 3,
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"2U", "EI", "FY", "NF"}},
@@ -430,6 +431,7 @@ var L2010BBRule = rules.SegmentSetRule{
 	4: rules.SegmentRule{
 		Name:        "REF",
 		Description: "SECONDARY IDENTIFICATION - 2010BB",
+		RepeatCount: 2,
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"G2", "LU"}},
@@ -532,7 +534,7 @@ var L2300Rule = rules.SegmentSetRule{
 		RepeatCount: 10,
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
-			"01": {AcceptValues: []string{"03", "04", "05", "06", "07", "08", "09", "10", "11", "13", "15", "21", "A3", "A4", "AM", "AS", "B2", "B3", "B4", "BR", "BS", "BT", "CB", "CK", "CT", "D2", "DA", "DB", "DG", "DJ", "DS", "EB", "HC", "HR", "I5", "R", "LA", "M1", "MT", "NN", "OB", "OC", "OD", "OE", "OX", "OZ", "P4", "P5", "PE", "PN", "PO", "PQ", "PY", "PZ", "RB", "RR", "RT", "RX", "SG", "V5", "XP"}},
+			"01": {AcceptValues: []string{"03", "04", "05", "06", "07", "08", "09", "10", "11", "13", "15", "21", "A3", "A4", "AM", "AS", "B2", "B3", "B4", "BR", "BS", "BT", "CB", "CK", "CT", "D2", "DA", "DB", "DG", "DJ", "DS", "EB", "HC", "HR", "I5", "IR", "LA", "M1", "MT", "NN", "OB", "OC", "OD", "OE", "OX", "OZ", "P4", "P5", "PE", "PN", "PO", "PQ", "PY", "PZ", "RB", "RR", "RT", "RX", "SG", "V5", "XP"}},
 			"02": {AcceptValues: []string{"AA", "BM", "EL", "EM", "FT", "FX"}},
 			"03": {Mask: rules.MASK_NOTUSED},
 			"04": {Mask: rules.MASK_NOTUSED},
@@ -1110,7 +1112,7 @@ var L2310BRule = rules.SegmentSetRule{
 	0: rules.SegmentRule{
 		Name:        "NM1",
 		Description: "RENDERING PROVIDER NAME - 2310B",
-		Mask:        rules.MASK_OPTIONAL,
+		Mask:        rules.MASK_REQUIRED,
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"82"}},
 			"02": {AcceptValues: []string{"1", "2"}},
@@ -1134,6 +1136,7 @@ var L2310BRule = rules.SegmentSetRule{
 	2: rules.SegmentRule{
 		Name:        "REF",
 		Description: "RENDERING PROVIDER NAME - 2310B",
+		RepeatCount: 4,
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"0B", "1G", "G2", "LU"}},
@@ -1204,7 +1207,7 @@ var L2310DRule = rules.SegmentSetRule{
 	0: rules.SegmentRule{
 		Name:        "NM1",
 		Description: "SUPERVISING PROVIDER NAME - 2310D",
-		Mask:        rules.MASK_OPTIONAL,
+		Mask:        rules.MASK_REQUIRED,
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"DQ"}},
 			"02": {AcceptValues: []string{"1"}},
@@ -2109,7 +2112,7 @@ var L2420ERule = rules.SegmentSetRule{
 	0: rules.SegmentRule{
 		Name:        "NM1",
 		Description: "ORDERING PROVIDER - 2420E",
-		Mask:        rules.MASK_OPTIONAL,
+		Mask:        rules.MASK_REQUIRED,
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"DK"}},
 			"02": {AcceptValues: []string{"1"}},
@@ -2125,7 +2128,7 @@ var L2420ERule = rules.SegmentSetRule{
 	1: rules.SegmentRule{
 		Name:        "N3",
 		Description: "ORDERING PROVIDER - 2420E",
-		Mask:        rules.MASK_REQUIRED,
+		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"02": {Mask: rules.MASK_OPTIONAL},
 		},
@@ -2133,7 +2136,7 @@ var L2420ERule = rules.SegmentSetRule{
 	2: rules.SegmentRule{
 		Name:        "N4",
 		Description: "ORDERING PROVIDER - 2420E",
-		Mask:        rules.MASK_REQUIRED,
+		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"02": {Mask: rules.MASK_OPTIONAL},
 			"03": {Mask: rules.MASK_OPTIONAL},
