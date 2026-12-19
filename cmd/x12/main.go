@@ -306,8 +306,7 @@ func terminatorAfterISA16(isa, separator string) (string, bool) {
 	count := 0
 	for i := 0; i < len(isa); i++ {
 		if isa[i] == '\n' || isa[i] == '\r' {
-			// A line break before the end of the ISA segment is not part of the segment,
-			// unless the line break is the segment terminator.
+			// A line break between the elements of the ISA segment is not part of the segment.
 			continue
 		}
 		if string(isa[i]) != separator {
@@ -318,8 +317,12 @@ func terminatorAfterISA16(isa, separator string) (string, bool) {
 			continue
 		}
 
-		// isa[i+1] is ISA16, and isa[i+2] is the segment terminator.
+		// isa[j] is ISA16, and the next character is the segment terminator.
+		// A line break before ISA16 is not part of the segment.
 		j := i + 1
+		for j < len(isa) && (isa[j] == '\n' || isa[j] == '\r') {
+			j++
+		}
 		if j >= len(isa) {
 			return "", false
 		}

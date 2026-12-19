@@ -198,6 +198,24 @@ func TestRun_DescribeFile(t *testing.T) {
 		require.Contains(t, stdout, "DUMP EDI FILE WITH 835(005010X221A1)")
 	})
 
+	t.Run("line break before ISA16", func(t *testing.T) {
+		bs := mustRead(t, sample("example_5010_835", "sample2.txt"))
+		unpadded := strings.Replace(string(bs), "00*          *00*          *01*042064683      *30*592715634      *", "00* *00* *01*042064683*30*592715634*", 1)
+		require.NotEqual(t, string(bs), unpadded)
+
+		for name, content := range map[string]string{"padded": string(bs), "unpadded": unpadded} {
+			end := strings.Index(content, "~")
+			data := content[:end-1] + "\n" + content[end-1:]
+			path := filepath.Join(t.TempDir(), name+".txt")
+			require.NoError(t, os.WriteFile(path, []byte(data), 0600))
+
+			code, stdout, stderr := runCLI(t, "describe_file", "-validate", path)
+			require.Equal(t, 0, code, name+": "+stderr)
+			require.Contains(t, stdout, "Using rule 5010_835", name)
+			require.Contains(t, stdout, "The edi file is valid", name)
+		}
+	})
+
 	t.Run("unknown rule", func(t *testing.T) {
 		code, _, stderr := runCLI(t, "describe_file", "-rule", "nope", sample("example_5010_835", "sample1.txt"))
 		require.Equal(t, 1, code)
