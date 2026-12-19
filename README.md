@@ -91,6 +91,10 @@ The segment terminator is `~` by default. If your files use a different terminat
 
 A tested version of this program is `Example_parseAndValidate` in [example_test.go](./example_test.go).
 
+The path `examples/example_5010_835/sample2.txt` is in this repository. Run the program from a clone of the repository, or change the path to your own file.
+
+`Validate()` checks the structure of the file against the rule. It checks which segments are present, the order of the segments and loops, how often a segment or loop repeats, and the allowed values of the elements that have a code set (`AcceptValues`). It does not check the data type of an element, and it does not check the format of a date or a time. For example, a claim amount that is not a number, or a date such as `20061399`, is not an error. A rule can limit an element with a regular expression (`AcceptRegex`), but the built-in 5010 rules do not use this for data types or dates.
+
 ### Examples
 
 The [examples](./examples) folder has a program for each of these transaction sets. Each program parses and validates a sample file, writes the file again, and prints its structure.
@@ -102,6 +106,8 @@ The [examples](./examples) folder has a program for each of these transaction se
 | [example_5010_837d](./examples/example_5010_837d) | 5010 837D Health Care Claim: Dental |
 | [example_5010_837p](./examples/example_5010_837p) | 5010 837P Health Care Claim: Professional |
 | [example_stp_820](./examples/example_stp_820) | STP 820 Payment Order/Remittance Advice |
+
+The sample file of `example_stp_820` uses `\` as the segment terminator, and its ISA segment is not padded to the fixed width. The `x12` command line tool reads this terminator. The GS08 value of the sample is `004010`, but the built-in `stp_820` rule accepts only `004010STP820`. The example program adds `004010` to the accepted values of its own copy of the rule.
 
 Run an example from the repository root:
 
@@ -712,7 +718,6 @@ First style used when getting validate error on any segment inside composite loo
 
 ## Further Reading
 
-- [What makes EDI so hard?](https://www.stedi.com/blog/what-makes-edi-so-hard)
 - EDI [inspector](https://www.stedi.com/edi/inspector) / [reference](https://www.stedi.com/edi) (Stedi)
 
 ## Getting help

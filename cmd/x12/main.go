@@ -264,39 +264,75 @@ func readISA(data string) (isa, separator, terminator string, err error) {
 	}
 	isa = data[start:]
 
+	if len(isa) < 4 {
+		return "", "", "", errors.New("ISA segment is too short")
+	}
+	separator = string(isa[3])
+
+	// The segment terminator is the character after ISA16, the 16th element of the ISA segment.
+	terminator, found := terminatorAfterISA16(isa, separator)
+	newlineTerminator := found && terminator == "\n"
+
+	// A newline terminator can come with a carriage return in front of it.
+	if newlineTerminator || (!found && len(isa) > 105 && strings.HasPrefix(isa[105:], "\r\n")) {
+		isa = strings.ReplaceAll(isa, "\r\n", "\n")
+	}
+
+	if !newlineTerminator && (found || len(isa) <= 105 || isa[105] != '\n') {
+		isa = strings.NewReplacer("\r", "", "\n", "").Replace(isa)
+	}
+
 	// The ISA segment has a fixed length of 106 characters, including the segment terminator.
-	if len(isa) < 106 {
+	if !found && len(isa) < 106 {
 		return "", "", "", errors.New("ISA segment is too short")
 	}
 
-	// A newline terminator can come with a carriage return in front of it.
-	if strings.HasPrefix(isa[105:], "\r\n") {
-		isa = isa[:105] + strings.ReplaceAll(isa[105:], "\r\n", "\n")
+	if found {
+		return isa, separator, terminator, nil
 	}
 
-	if isa[105] != '\n' {
-		isa = strings.NewReplacer("\r", "", "\n", "").Replace(isa)
-		if len(isa) < 106 {
-			return "", "", "", errors.New("ISA segment is too short")
-		}
-	}
-
-	// An ISA segment that is not fixed width has no terminator at byte 106, so use the default.
-	if !isFixedWidthISA(isa, string(isa[3])) {
-		return isa, string(isa[3]), util.SegmentTerminator, nil
-	}
-	return isa, string(isa[3]), string(isa[105]), nil
+	// The terminator was not found, so use the default.
+	return isa, separator, util.SegmentTerminator, nil
 }
 
-// isFixedWidthISA returns true when the element separators of the ISA segment are at the
-// positions of the fixed width layout.
-func isFixedWidthISA(isa, separator string) bool {
-	for _, pos := range []int{3, 6, 17, 20, 31, 34, 50, 53, 69, 76, 81, 83, 89, 99, 101, 103} {
-		if pos >= len(isa) || isa[pos:pos+1] != separator {
-			return false
-		}
+// terminatorAfterISA16 returns the segment terminator of an ISA segment. The terminator is the
+// character after ISA16, which follows the 16th element separator. For a newline terminator with
+// CRLF line endings, it returns "\n".
+func terminatorAfterISA16(isa, separator string) (string, bool) {
+	if separator == "" || separator == "\n" || separator == "\r" {
+		return "", false
 	}
-	return true
+
+	count := 0
+	for i := 0; i < len(isa); i++ {
+		if isa[i] == '\n' || isa[i] == '\r' {
+			// A line break before the end of the ISA segment is not part of the segment,
+			// unless the line break is the segment terminator.
+			continue
+		}
+		if string(isa[i]) != separator {
+			continue
+		}
+		count++
+		if count < 16 {
+			continue
+		}
+
+		// isa[i+1] is ISA16, and isa[i+2] is the segment terminator.
+		j := i + 1
+		if j >= len(isa) {
+			return "", false
+		}
+		j++
+		if j >= len(isa) {
+			return "", false
+		}
+		if isa[j] == '\r' && j+1 < len(isa) && isa[j+1] == '\n' {
+			return "\n", true
+		}
+		return string(isa[j]), true
+	}
+	return "", false
 }
 
 // readGS08 returns the version code (GS08) of the first functional group.
