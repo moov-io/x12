@@ -3,6 +3,7 @@
 ADDITIONS
 
 - Add the LIN (item identification), CR2 (chiropractic certification), CR3 (durable medical equipment certification) and K3 (file information) segments. The 5010 837P rule used them, so a claim with a drug line (loop 2410), spinal manipulation (CR2) or equipment certification (CR3) was rejected. A 5010 837P claim has up to ten K3 segments
+- Add the MEA (measurements) and PS1 (purchased service information) segments. A 5010 837P service line (loop 2400) takes up to five test results (MEA), up to ten K3 segments and a purchased service (PS1), in the guide's order
 
 BUG FIXES
 
