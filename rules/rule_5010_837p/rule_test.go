@@ -1088,3 +1088,67 @@ func TestRule_OrderingProvider(t *testing.T) {
 		require.Error(t, err, loop)
 	}
 }
+
+func TestRule_AcknowledgmentRequested(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	// ISA14 is 0 in the example file; a sender asks for an acknowledgment (TA1) with 1
+	raw := build(t, body)
+	require.Contains(t, raw, "*0*P*<~")
+
+	asked := strings.Replace(raw, "*0*P*<~", "*1*P*<~", 1)
+	f, err := parse(asked)
+	require.NoError(t, err)
+	require.Equal(t, asked, f.String())
+
+	_, err = parse(strings.Replace(raw, "*0*P*<~", "*2*P*<~", 1))
+	require.Error(t, err)
+}
+
+func TestRule_SubmitterContact(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	// The submitter contact (loop 1000A) gives up to three numbers, each a telephone, fax or email,
+	// and a telephone may have an extension
+	for _, per := range []string{
+		"PER*IC*JANE DOE*TE*5551234567*EX*231",
+		"PER*IC*JANE DOE*EM*JANE@EXAMPLE.COM",
+		"PER*IC*JANE DOE*FX*5551234568",
+		"PER*IC*JANE DOE*TE*5551234567*FX*5551234568*EM*JANE@EXAMPLE.COM",
+		"PER*IC*JANE DOE*EM*JANE@EXAMPLE.COM*TE*5551234567*EX*231",
+	} {
+		raw := build(t, replace(t, body, "PER*IC*CUSTOMER SOLUTIONS*", 1, per))
+
+		f, err := parse(raw)
+		require.NoError(t, err, per)
+		require.Equal(t, raw, f.String(), per)
+		require.Equal(t, 1, count(transactionPaths(t, f), "1000A/PER"), per)
+	}
+
+	for _, per := range []string{
+		"PER*IC*JANE DOE*TN*5551234567",                    // not a communication number qualifier
+		"PER*IC*JANE DOE*TE*5551234567*UR*WWW.EXAMPLE.COM", // a web address is not a number of this contact
+	} {
+		_, err := parse(build(t, replace(t, body, "PER*IC*CUSTOMER SOLUTIONS*", 1, per)))
+		require.Error(t, err, per)
+	}
+}
+
+func TestRule_AmbulanceLocations(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	// The pick-up (loop 2310E) and drop-off (loop 2310F) locations of an ambulance claim have no name:
+	// NM103 is not used, so the NM1 ends after NM102
+	// They follow the service facility (loop 2310C) of the first claim
+	raw := build(t, after(t, body, "N4*SOMEWHERE*", 1,
+		"NM1*PW*2", "N3*100 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000",
+		"NM1*45*2", "N3*200 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000"))
+
+	f, err := parse(raw)
+	require.NoError(t, err)
+	require.Equal(t, raw, f.String())
+
+	paths := transactionPaths(t, f)
+	require.Equal(t, 1, count(paths, "2000A/2000B/2300/2310E/NM1"))
+	require.Equal(t, 1, count(paths, "2000A/2000B/2300/2310F/NM1"))
+}
