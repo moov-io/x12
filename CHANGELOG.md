@@ -1,5 +1,9 @@
 ## Unreleased
 
+ADDITIONS
+
+- Add the LIN (item identification), CR2 (chiropractic certification), CR3 (durable medical equipment certification) and K3 (file information) segments. The 5010 837P rule used them, so a claim with a drug line (loop 2410), spinal manipulation (CR2) or equipment certification (CR3) was rejected. A 5010 837P claim has up to ten K3 segments
+
 BUG FIXES
 
 - cmd/x12: `describe_file` reads the segment terminator after ISA16, so it reads an ISA segment that is not padded to the fixed width. Before, such a file used the default `~` terminator

@@ -592,6 +592,7 @@ var L2300Rule = rules.SegmentSetRule{
 	12: rules.SegmentRule{
 		Name:        "K3",
 		Description: "FILE INFORMATION - 2300",
+		RepeatCount: 10,
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"01": {Mask: rules.MASK_REQUIRED},

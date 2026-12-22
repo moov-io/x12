@@ -1169,3 +1169,84 @@ func TestRule_AmbulanceLocations(t *testing.T) {
 		require.Equal(t, 1, count(paths, "2000A/2000B/2300/2400/2420H/NM1"), dropOff)
 	}
 }
+
+func TestRule_DrugChiropracticAndEquipmentSegments(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	fileInformation := func(n int) []string {
+		segs := make([]string, n)
+		for i := range segs {
+			segs[i] = fmt.Sprintf("K3*STATE DATA %d", i+1)
+		}
+		return segs
+	}
+
+	cases := []struct {
+		name     string
+		body     []string
+		expected map[string]int
+	}{
+		{
+			// The national drug code of a line, its quantity and its prescription number (loop 2410)
+			name: "drug of a line",
+			body: after(t, body, "DTP*472", 1, "LIN**N4*01234567891", "CTP****2*UN", "REF*XZ*123456"),
+			expected: map[string]int{
+				"2000A/2000B/2300/2400/2410/LIN": 1,
+				"2000A/2000B/2300/2400/2410/CTP": 1,
+				"2000A/2000B/2300/2400/2410/REF": 1,
+			},
+		},
+		{
+			name: "drug on every line",
+			body: func() []string {
+				b := body
+				for nth := 1; nth <= 11; nth++ {
+					b = after(t, b, "DTP*472", nth, "LIN**N4*01234567891", "CTP****2*UN")
+				}
+				return b
+			}(),
+			expected: map[string]int{"2000A/2000B/2300/2400/2410/LIN": 11},
+		},
+		{
+			// A chiropractic claim gives the patient's condition (CR208) and a description
+			name:     "spinal manipulation of a claim",
+			body:     after(t, body, "CLM*", 1, "CR2********A**CHRONIC PAIN"),
+			expected: map[string]int{"2000A/2000B/2300/CR2": 1},
+		},
+		{
+			// A durable medical equipment line certifies the months of use
+			name:     "equipment certification of a line",
+			body:     after(t, body, "SV1*", 1, "CR3*I*MO*6"),
+			expected: map[string]int{"2000A/2000B/2300/2400/CR3": 1},
+		},
+		{
+			name:     "ten file information segments of a claim",
+			body:     after(t, body, "CLM*", 1, fileInformation(10)...),
+			expected: map[string]int{"2000A/2000B/2300/K3": 10},
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := build(t, tc.body)
+
+			f, err := parse(raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, f.String())
+
+			paths := transactionPaths(t, f)
+			require.Len(t, paths, len(tc.body))
+			for path, n := range tc.expected {
+				require.Equal(t, n, count(paths, path), path)
+			}
+		})
+	}
+
+	for _, b := range [][]string{
+		after(t, body, "DTP*472", 1, "LIN**ZZ*01234567891", "CTP****2*UN"), // not a product qualifier
+		after(t, body, "CLM*", 1, fileInformation(11)...),                  // eleven file information segments
+	} {
+		_, err := parse(build(t, b))
+		require.Error(t, err)
+	}
+}
