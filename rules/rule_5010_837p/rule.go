@@ -642,6 +642,64 @@ var L2300Rule = rules.SegmentSetRule{
 		},
 	},
 	16: rules.SegmentRule{
+		Name:        "CRC",
+		Description: "AMBULANCE CERTIFICATION - 2300",
+		RepeatCount: 3,
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"07"}},
+			"02": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"N", "Y"}},
+			"03": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"01", "04", "05", "06", "07", "08", "09", "12"}},
+			"04": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"01", "04", "05", "06", "07", "08", "09", "12"}},
+			"05": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"01", "04", "05", "06", "07", "08", "09", "12"}},
+			"06": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"01", "04", "05", "06", "07", "08", "09", "12"}},
+			"07": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"01", "04", "05", "06", "07", "08", "09", "12"}},
+		},
+	},
+	17: rules.SegmentRule{
+		Name:        "CRC",
+		Description: "PATIENT CONDITION INFORMATION: VISION - 2300",
+		RepeatCount: 3,
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"E1", "E2", "E3"}},
+			"02": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"N", "Y"}},
+			"03": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"L1", "L2", "L3", "L4", "L5"}},
+			"04": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"L1", "L2", "L3", "L4", "L5"}},
+			"05": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"L1", "L2", "L3", "L4", "L5"}},
+			"06": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"L1", "L2", "L3", "L4", "L5"}},
+			"07": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"L1", "L2", "L3", "L4", "L5"}},
+		},
+	},
+	18: rules.SegmentRule{
+		Name:        "CRC",
+		Description: "HOMEBOUND INDICATOR - 2300",
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"75"}},
+			"02": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"Y"}},
+			"03": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"IH"}},
+			"04": {Mask: rules.MASK_NOTUSED},
+			"05": {Mask: rules.MASK_NOTUSED},
+			"06": {Mask: rules.MASK_NOTUSED},
+			"07": {Mask: rules.MASK_NOTUSED},
+		},
+	},
+	19: rules.SegmentRule{
+		Name:        "CRC",
+		Description: "EPSDT REFERRAL - 2300",
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"ZZ"}},
+			"02": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"N", "Y"}},
+			"03": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"AV", "NU", "S2", "ST"}},
+			"04": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"AV", "NU", "S2", "ST"}},
+			"05": {Mask: rules.MASK_OPTIONAL, AcceptValues: []string{"AV", "NU", "S2", "ST"}},
+			"06": {Mask: rules.MASK_NOTUSED},
+			"07": {Mask: rules.MASK_NOTUSED},
+		},
+	},
+	20: rules.SegmentRule{
 		Name:        "HI",
 		Description: "HEALTH CARE DIAGNOSIS CODE - 2300",
 		Mask:        rules.MASK_REQUIRED,
@@ -783,7 +841,7 @@ var L2300Rule = rules.SegmentSetRule{
 			},
 		},
 	},
-	17: rules.SegmentRule{
+	21: rules.SegmentRule{
 		Name:        "HI",
 		Description: "HEALTH CARE DIAGNOSIS CODE - 2300",
 		Mask:        rules.MASK_OPTIONAL,
@@ -915,7 +973,7 @@ var L2300Rule = rules.SegmentSetRule{
 			},
 		},
 	},
-	18: rules.SegmentRule{
+	22: rules.SegmentRule{
 		Name:        "HI",
 		Description: "HEALTH CARE DIAGNOSIS CODE - 2300",
 		Mask:        rules.MASK_OPTIONAL,
@@ -1059,7 +1117,7 @@ var L2300Rule = rules.SegmentSetRule{
 			},
 		},
 	},
-	19: rules.SegmentRule{
+	23: rules.SegmentRule{
 		Name:        "HCP",
 		Description: "SERVICE INFORMATION - 2300",
 		Mask:        rules.MASK_OPTIONAL,
