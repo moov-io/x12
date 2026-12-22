@@ -30,11 +30,11 @@ var L1000ARule = rules.SegmentSetRule{
 		Mask:        rules.MASK_REQUIRED,
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"IC"}},
-			"03": {AcceptValues: []string{"TE"}},
-			"05": {AcceptValues: []string{"EM"}, Mask: rules.MASK_OPTIONAL},
+			"03": {AcceptValues: []string{"EM", "FX", "TE"}},
+			"05": {AcceptValues: []string{"EM", "EX", "FX", "TE"}, Mask: rules.MASK_OPTIONAL},
 			"06": {Mask: rules.MASK_OPTIONAL},
-			"07": {Mask: rules.MASK_NOTUSED},
-			"08": {Mask: rules.MASK_NOTUSED},
+			"07": {AcceptValues: []string{"EM", "EX", "FX", "TE"}, Mask: rules.MASK_OPTIONAL},
+			"08": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
 }
@@ -1238,6 +1238,7 @@ var L2310ERule = rules.SegmentSetRule{
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"PW"}},
 			"02": {AcceptValues: []string{"2"}},
+			"03": {Mask: rules.MASK_NOTUSED},
 			"04": {Mask: rules.MASK_NOTUSED},
 			"05": {Mask: rules.MASK_NOTUSED},
 			"06": {Mask: rules.MASK_NOTUSED},
@@ -1273,6 +1274,7 @@ var L2310FRule = rules.SegmentSetRule{
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"45"}},
 			"02": {AcceptValues: []string{"2"}},
+			"03": {Mask: rules.MASK_OPTIONAL},
 			"04": {Mask: rules.MASK_NOTUSED},
 			"05": {Mask: rules.MASK_NOTUSED},
 			"06": {Mask: rules.MASK_NOTUSED},
@@ -2240,7 +2242,7 @@ var L2420HRule = rules.SegmentSetRule{
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"45"}},
 			"02": {AcceptValues: []string{"2"}},
-			"03": {Mask: rules.MASK_NOTUSED},
+			"03": {Mask: rules.MASK_OPTIONAL},
 			"04": {Mask: rules.MASK_NOTUSED},
 			"05": {Mask: rules.MASK_NOTUSED},
 			"06": {Mask: rules.MASK_NOTUSED},
@@ -2752,7 +2754,7 @@ var InterchangeRule = rules.InterchangeRule{
 			"11": {Mask: rules.MASK_REQUIRED},
 			"12": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"00501"}},
 			"13": {Mask: rules.MASK_REQUIRED},
-			"14": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"0"}},
+			"14": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"0", "1"}},
 			"15": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"P", "T"}},
 			"16": {Mask: rules.MASK_REQUIRED},
 		},
