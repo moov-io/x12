@@ -1827,7 +1827,6 @@ var L2400Rule = rules.SegmentSetRule{
 	// One entry for the two QTY segments the guide lists at this position, in any order:
 	//   Ambulance Patient Count (QTY01 PT): optional, max 1
 	//   Obstetric Anesthesia Additional Units (QTY01 FL): optional, max 1
-	// The guide has MEA (Test Result, optional, max 5) after QTY: this library has no MEA segment.
 	17: rules.SegmentRule{
 		Name:        "QTY",
 		Description: "AMBULANCE PATIENT COUNT, OBSTETRIC ANESTHESIA ADDITIONAL UNITS - 2400",
@@ -1841,6 +1840,26 @@ var L2400Rule = rules.SegmentSetRule{
 		},
 	},
 	18: rules.SegmentRule{
+		Name:        "MEA",
+		Description: "TEST RESULT - 2400",
+		RepeatCount: 5,
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"OG", "TR"}},
+			"02": {Mask: rules.MASK_REQUIRED, AcceptValues: []string{"HT", "R1", "R2", "R3", "R4"}},
+			"03": {Mask: rules.MASK_REQUIRED},
+			"04": {Mask: rules.MASK_NOTUSED},
+			"05": {Mask: rules.MASK_NOTUSED},
+			"06": {Mask: rules.MASK_NOTUSED},
+			"07": {Mask: rules.MASK_NOTUSED},
+			"08": {Mask: rules.MASK_NOTUSED},
+			"09": {Mask: rules.MASK_NOTUSED},
+			"10": {Mask: rules.MASK_NOTUSED},
+			"11": {Mask: rules.MASK_NOTUSED},
+			"12": {Mask: rules.MASK_NOTUSED},
+		},
+	},
+	19: rules.SegmentRule{
 		Name:        "CN1",
 		Description: "CONTRACT INFORMATION - 2400",
 		Mask:        rules.MASK_OPTIONAL,
@@ -1865,7 +1884,7 @@ var L2400Rule = rules.SegmentSetRule{
 	//   Immunization Batch Number (REF01 BT): max 1
 	//   Referral Number (REF01 9F): max 5
 	// The guide allows REF04 on G1 and 9F to name another payer: the REF segment has no REF04 yet.
-	19: rules.SegmentRule{
+	20: rules.SegmentRule{
 		Name:        "REF",
 		Description: "LINE ITEM REFERENCE IDENTIFICATION - 2400",
 		RepeatCount: 17,
@@ -1879,8 +1898,7 @@ var L2400Rule = rules.SegmentSetRule{
 	// One entry for the two AMT segments the guide lists at this position, in any order:
 	//   Sales Tax Amount (AMT01 T): optional, max 1
 	//   Postage Claimed Amount (AMT01 F4): optional, max 1
-	// The guide has K3 (File Information, optional, max 10) after AMT: this library has no K3 segment.
-	20: rules.SegmentRule{
+	21: rules.SegmentRule{
 		Name:        "AMT",
 		Description: "SALES TAX AMOUNT, POSTAGE CLAIMED AMOUNT - 2400",
 		RepeatCount: 2,
@@ -1894,8 +1912,18 @@ var L2400Rule = rules.SegmentSetRule{
 	// One entry for the two NTE segments the guide lists at this position, in any order:
 	//   Line Note (NTE01 ADD, DCP): optional, max 1
 	//   Third Party Organization Notes (NTE01 TPO): optional, max 1
-	// The guide has PS1 (Purchased Service Information, optional, max 1) after NTE: this library has no PS1 segment.
-	21: rules.SegmentRule{
+	22: rules.SegmentRule{
+		Name:        "K3",
+		Description: "FILE INFORMATION - 2400",
+		RepeatCount: 10,
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+			"02": {Mask: rules.MASK_NOTUSED},
+			"03": {Mask: rules.MASK_NOTUSED},
+		},
+	},
+	23: rules.SegmentRule{
 		Name:        "NTE",
 		Description: "LINE NOTE, THIRD PARTY ORGANIZATION NOTES - 2400",
 		RepeatCount: 2,
@@ -1905,7 +1933,17 @@ var L2400Rule = rules.SegmentSetRule{
 			"02": {Mask: rules.MASK_REQUIRED},
 		},
 	},
-	22: rules.SegmentRule{
+	24: rules.SegmentRule{
+		Name:        "PS1",
+		Description: "PURCHASED SERVICE INFORMATION - 2400",
+		Mask:        rules.MASK_OPTIONAL,
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+			"02": {Mask: rules.MASK_REQUIRED},
+			"03": {Mask: rules.MASK_NOTUSED},
+		},
+	},
+	25: rules.SegmentRule{
 		Name:        "HCP",
 		Description: "LINE PRICING/REPRICING INFORMATION - 2400",
 		Mask:        rules.MASK_OPTIONAL,

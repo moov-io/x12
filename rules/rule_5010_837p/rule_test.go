@@ -1250,3 +1250,41 @@ func TestRule_DrugChiropracticAndEquipmentSegments(t *testing.T) {
 		require.Error(t, err)
 	}
 }
+
+func TestRule_LineTestResultsFileInformationAndPurchasedService(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	segs := func(n int, format string) []string {
+		out := make([]string, n)
+		for i := range out {
+			out[i] = fmt.Sprintf(format, i+1)
+		}
+		return out
+	}
+
+	// In guide order, after the line's dates: test results (MEA, after QTY), file information
+	// (K3, after AMT) and purchased service (PS1, after NTE)
+	tests := []string{"MEA*TR*R1*12.5", "MEA*TR*R2*12.5", "MEA*TR*R3*12.5", "MEA*TR*R4*12.5", "MEA*OG*HT*180"}
+	line := append(append(tests, segs(10, "K3*STATE DATA %d")...), "PS1*PN222222*100")
+	raw := build(t, after(t, body, "DTP*472", 1, line...))
+
+	f, err := parse(raw)
+	require.NoError(t, err)
+	require.Equal(t, raw, f.String())
+
+	paths := transactionPaths(t, f)
+	require.Equal(t, 5, count(paths, "2000A/2000B/2300/2400/MEA"))
+	require.Equal(t, 10, count(paths, "2000A/2000B/2300/2400/K3"))
+	require.Equal(t, 1, count(paths, "2000A/2000B/2300/2400/PS1"))
+
+	for _, b := range [][]string{
+		after(t, body, "DTP*472", 1, append(tests, "MEA*TR*R1*13")...),       // six test results
+		after(t, body, "DTP*472", 1, segs(11, "K3*STATE DATA %d")...),        // eleven file information segments
+		after(t, body, "DTP*472", 1, "PS1*PN222222*100", "PS1*PN222222*100"), // two purchased services
+		after(t, body, "DTP*472", 1, "MEA*ZZ*R1*12.5"),                       // not a measurement reference
+		after(t, body, "DTP*472", 1, "PS1*PN222222*100", "MEA*TR*R1*12.5"),   // test result after the purchased service
+	} {
+		_, err := parse(build(t, b))
+		require.Error(t, err)
+	}
+}

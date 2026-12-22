@@ -1,0 +1,89 @@
+// Copyright 2026 The Moov Authors
+// Use of this source code is governed by an Apache License
+// license that can be found in the LICENSE file.
+
+package segments
+
+import (
+	"testing"
+
+	"github.com/moov-io/x12/pkg/rules"
+	"github.com/stretchr/testify/require"
+)
+
+func TestForMEA(t *testing.T) {
+	t.Run("parsing of mea segment", func(t *testing.T) {
+		seg := NewMEA(nil)
+
+		var in string
+		var read int
+		var err error
+
+		in = "MEA*TR*R1*113.4~"
+		read, err = seg.Parse(in)
+		require.NoError(t, err)
+		require.Equal(t, len(in), read)
+
+		in = "MEA*OG*HT*180~"
+		read, err = seg.Parse(in)
+		require.NoError(t, err)
+		require.Equal(t, len(in), read)
+
+		in = "MEA*************X~"
+		read, err = seg.Parse(in)
+		require.Error(t, err)
+		require.Equal(t, "mea segment can't parse all input data", err.Error())
+		require.Equal(t, 0, read)
+
+		in = "CLM~"
+		read, err = seg.Parse(in)
+		require.Error(t, err)
+		require.Equal(t, "mea segment contains invalid code", err.Error())
+		require.Equal(t, 0, read)
+	})
+
+	t.Run("encoding of mea segment", func(t *testing.T) {
+		seg := NewMEA(nil)
+
+		require.Equal(t, "MEA~", seg.String())
+
+		in := "MEA*TR*R1*113.4~"
+		read, err := seg.Parse(in)
+		require.NoError(t, err)
+		require.Equal(t, len(in), read)
+		require.Equal(t, in, seg.String())
+
+		require.NoError(t, seg.Validate(nil))
+	})
+
+	t.Run("parsing and encoding of mea segment with specified rule", func(t *testing.T) {
+		rule := rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+		}
+
+		seg := NewMEA(&rule)
+
+		in := "MEA*TR*R1*113.4~"
+		read, err := seg.Parse(in)
+		require.NoError(t, err)
+		require.Equal(t, len(in), read)
+		require.Equal(t, "MEA*TR*R1*113.4~", seg.String())
+		require.NoError(t, seg.Validate(nil))
+
+		in = "MEA~"
+		read, err = seg.Parse(in)
+		require.Error(t, err)
+		require.Equal(t, 0, read)
+	})
+
+	t.Run("creating mea segment by name", func(t *testing.T) {
+		seg, err := CreateSegment("MEA", nil)
+		require.NoError(t, err)
+
+		in := "MEA*TR*R1*113.4~"
+		read, err := seg.Parse(in)
+		require.NoError(t, err)
+		require.Equal(t, len(in), read)
+		require.Equal(t, in, seg.String())
+	})
+}
