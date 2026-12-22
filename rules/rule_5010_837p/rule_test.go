@@ -1288,3 +1288,110 @@ func TestRule_LineTestResultsFileInformationAndPurchasedService(t *testing.T) {
 		require.Error(t, err)
 	}
 }
+
+func TestRule_ClaimConditions(t *testing.T) {
+	_, body, _ := sampleParts(t)
+
+	// The conditions of loop 2300 come before the diagnoses
+	require.True(t, strings.HasPrefix(body[index(t, body, "CLM*", 1)+1], "HI*"))
+
+	cases := []struct {
+		name string
+		add  []string
+		crc  int
+	}{
+		{name: "ambulance certification", add: []string{"CRC*07*Y*01"}, crc: 1},
+		{name: "ambulance certification with five conditions", add: []string{"CRC*07*N*04*05*06*07*08"}, crc: 1},
+		{name: "three ambulance certifications", add: []string{"CRC*07*Y*01*04", "CRC*07*N*05", "CRC*07*Y*09*12"}, crc: 3},
+		{name: "patient condition for vision", add: []string{"CRC*E1*Y*L1"}, crc: 1},
+		{name: "patient condition for vision with five conditions", add: []string{"CRC*E2*N*L1*L2*L3*L4*L5"}, crc: 1},
+		{name: "three patient conditions for vision", add: []string{"CRC*E1*Y*L1", "CRC*E2*Y*L2", "CRC*E3*N*L3"}, crc: 3},
+		{name: "homebound indicator", add: []string{"CRC*75*Y*IH"}, crc: 1},
+		{name: "EPSDT referral", add: []string{"CRC*ZZ*Y*ST"}, crc: 1},
+		{name: "EPSDT referral with three conditions", add: []string{"CRC*ZZ*Y*AV*S2*ST"}, crc: 1},
+		{name: "EPSDT referral which was not given", add: []string{"CRC*ZZ*N*NU"}, crc: 1},
+		{name: "homebound indicator and EPSDT referral", add: []string{"CRC*75*Y*IH", "CRC*ZZ*Y*ST"}, crc: 2},
+		{name: "ambulance certification and EPSDT referral", add: []string{"CRC*07*Y*01", "CRC*ZZ*Y*ST"}, crc: 2},
+		{
+			name: "every condition of the claim",
+			add: []string{
+				"CRC*07*Y*01*04", "CRC*07*N*05", "CRC*07*Y*09*12",
+				"CRC*E1*Y*L1", "CRC*E2*Y*L2", "CRC*E3*N*L3",
+				"CRC*75*Y*IH",
+				"CRC*ZZ*Y*AV*S2*ST",
+			},
+			crc: 8,
+		},
+		{
+			name: "conditions between the ambulance transport and the diagnoses",
+			add: []string{
+				"DTP*431*D8*20070110",
+				"PWK*OZ*EL***AC*CONTROL1",
+				"AMT*F5*10",
+				"REF*G1*AUTH1",
+				"NTE*ADD*CLAIM NOTE",
+				"CR1*LB*140**A*DH*12****TRANSPORT TO HOSPITAL",
+				"CRC*07*Y*01*04",
+				"CRC*75*Y*IH",
+			},
+			crc: 2,
+		},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			changed := after(t, body, "CLM*", 1, tc.add...)
+			raw := build(t, changed)
+
+			f, err := parse(raw)
+			require.NoError(t, err)
+			require.Equal(t, raw, f.String())
+
+			paths := transactionPaths(t, f)
+			require.Len(t, paths, len(changed))
+			require.Equal(t, tc.crc, count(paths, "2000A/2000B/2300/CRC"))
+
+			// The diagnoses, the providers and the lines keep their place
+			require.Equal(t, 8, count(paths, "2000A/2000B/2300/CLM"))
+			require.Equal(t, 8, count(paths, "2000A/2000B/2300/HI"))
+			require.Equal(t, 8, count(paths, "2000A/2000B/2300/2310A/NM1"))
+			require.Equal(t, 11, count(paths, "2000A/2000B/2300/2400/LX"))
+			require.Equal(t, 0, count(paths, "2000A/2000B/2300/2400/CRC"))
+		})
+	}
+
+	// The repricing of the claim follows the diagnoses
+	changed := after(t, after(t, body, "CLM*", 1, "CRC*ZZ*Y*ST"), "HI*", 1, "HCP*03*25*6.96*REPRICER1")
+	raw := build(t, changed)
+
+	f, err := parse(raw)
+	require.NoError(t, err)
+	require.Equal(t, raw, f.String())
+
+	paths := transactionPaths(t, f)
+	require.Equal(t, 1, count(paths, "2000A/2000B/2300/CRC"))
+	require.Equal(t, 1, count(paths, "2000A/2000B/2300/HCP"))
+
+	for _, add := range [][]string{
+		{"CRC*99*Y*01"}, // unknown category
+		{"CRC*07*Y*L1"}, // a vision condition on an ambulance certification
+		{"CRC*E1*Y*01"}, // an ambulance condition on a vision condition
+		{"CRC*75*N*IH"}, // the homebound indicator is a yes
+		{"CRC*75*Y*01"}, // not a homebound condition
+		{"CRC*ZZ*Y*IH"}, // not an EPSDT condition
+		{"CRC*70*Y*65"}, // the hospice employee indicator belongs to the line
+		{"CRC*09*Y*38"}, // the DMERC condition indicator belongs to the line
+		{"CRC*07*Y*01", "CRC*07*Y*04", "CRC*07*Y*05", "CRC*07*Y*06"}, // four ambulance certifications
+		{"CRC*75*Y*IH", "CRC*75*Y*IH"},                               // two homebound indicators
+		{"CRC*ZZ*Y*ST", "CRC*ZZ*Y*AV"},                               // two EPSDT referrals
+		{"CRC*ZZ*Y*ST", "CRC*75*Y*IH"},                               // the homebound indicator comes first
+		{"CRC*07*Y*01", "CR1*LB*140**A*DH*12****TRANSPORT"},          // the ambulance transport comes first
+	} {
+		_, err := parse(build(t, after(t, body, "CLM*", 1, add...)))
+		require.Error(t, err, add)
+	}
+
+	// The conditions come before the diagnoses, not after
+	_, err = parse(build(t, after(t, body, "HI*", 1, "CRC*ZZ*Y*ST")))
+	require.Error(t, err)
+}

@@ -17,6 +17,7 @@ BUG FIXES
 - rules: loop 2400 of the 5010 837P rule carries the segments which follow the dates (QTY, CN1, REF, AMT, NTE and HCP), so a service line with a line item control number (`REF*6R`) is accepted
 - rules: segments which the 5010 835 guide lists at one position are accepted in any order: the header REF, the payer PER, the claim NM1 after the patient, the claim REF and DTM, and the service REF. Each group has one entry with the combined max, so the engine no longer checks the max of each kind, that a technical contact (`PER*BL`) is among the payer contacts, or NM102 and NM108 by name. MIA and MOA are named inpatient and outpatient adjudication
 - rules: in a 5010 835, each loop 2000 starts with LX and each loop 2110 with SVC, as the guide requires. Without them, a segment past a limit started a new loop, so a service could have more than 99 CAS or LQ, and its DTM and REF limits did not hold
+- rules: a claim of the 5010 837P rule carries its conditions (`CRC`, loop 2300) between the ambulance transport and the diagnoses, as the guide lists them: up to three ambulance certifications (`07`), up to three vision conditions (`E1`, `E2`, `E3`), a homebound indicator (`75`) and an EPSDT referral (`ZZ`). A claim with any of them was rejected
 
 ## v0.2.2 (Released 2026-12-17)
 
