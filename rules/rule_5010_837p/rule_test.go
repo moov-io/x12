@@ -1137,18 +1137,35 @@ func TestRule_SubmitterContact(t *testing.T) {
 func TestRule_AmbulanceLocations(t *testing.T) {
 	_, body, _ := sampleParts(t)
 
-	// The pick-up (loop 2310E) and drop-off (loop 2310F) locations of an ambulance claim have no name:
-	// NM103 is not used, so the NM1 ends after NM102
+	// The pick-up location (loop 2310E) of an ambulance claim has no name: NM103 is not used, so the NM1 ends
+	// after NM102. The drop-off location (loop 2310F) has a name when it is a facility: NM103 is situational.
 	// They follow the service facility (loop 2310C) of the first claim
-	raw := build(t, after(t, body, "N4*SOMEWHERE*", 1,
-		"NM1*PW*2", "N3*100 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000",
-		"NM1*45*2", "N3*200 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000"))
+	for _, dropOff := range []string{"NM1*45*2", "NM1*45*2*COUNTY HOSPITAL"} {
+		raw := build(t, after(t, body, "N4*SOMEWHERE*", 1,
+			"NM1*PW*2", "N3*100 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000",
+			dropOff, "N3*200 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000"))
 
-	f, err := parse(raw)
-	require.NoError(t, err)
-	require.Equal(t, raw, f.String())
+		f, err := parse(raw)
+		require.NoError(t, err, dropOff)
+		require.Equal(t, raw, f.String(), dropOff)
 
-	paths := transactionPaths(t, f)
-	require.Equal(t, 1, count(paths, "2000A/2000B/2300/2310E/NM1"))
-	require.Equal(t, 1, count(paths, "2000A/2000B/2300/2310F/NM1"))
+		paths := transactionPaths(t, f)
+		require.Equal(t, 1, count(paths, "2000A/2000B/2300/2310E/NM1"), dropOff)
+		require.Equal(t, 1, count(paths, "2000A/2000B/2300/2310F/NM1"), dropOff)
+	}
+
+	// The same holds for the locations of a service line (loops 2420G and 2420H), after its date
+	for _, dropOff := range []string{"NM1*45*2", "NM1*45*2*COUNTY HOSPITAL"} {
+		raw := build(t, after(t, body, "DTP*472*", 1,
+			"NM1*PW*2", "N3*100 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000",
+			dropOff, "N3*200 SAMPLE ST", "N4*SPRINGFIELD*NY*111110000"))
+
+		f, err := parse(raw)
+		require.NoError(t, err, dropOff)
+		require.Equal(t, raw, f.String(), dropOff)
+
+		paths := transactionPaths(t, f)
+		require.Equal(t, 1, count(paths, "2000A/2000B/2300/2400/2420G/NM1"), dropOff)
+		require.Equal(t, 1, count(paths, "2000A/2000B/2300/2400/2420H/NM1"), dropOff)
+	}
 }

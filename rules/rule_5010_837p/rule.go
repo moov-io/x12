@@ -1274,7 +1274,7 @@ var L2310FRule = rules.SegmentSetRule{
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"45"}},
 			"02": {AcceptValues: []string{"2"}},
-			"03": {Mask: rules.MASK_NOTUSED},
+			"03": {Mask: rules.MASK_OPTIONAL},
 			"04": {Mask: rules.MASK_NOTUSED},
 			"05": {Mask: rules.MASK_NOTUSED},
 			"06": {Mask: rules.MASK_NOTUSED},
@@ -2242,7 +2242,7 @@ var L2420HRule = rules.SegmentSetRule{
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"45"}},
 			"02": {AcceptValues: []string{"2"}},
-			"03": {Mask: rules.MASK_NOTUSED},
+			"03": {Mask: rules.MASK_OPTIONAL},
 			"04": {Mask: rules.MASK_NOTUSED},
 			"05": {Mask: rules.MASK_NOTUSED},
 			"06": {Mask: rules.MASK_NOTUSED},
