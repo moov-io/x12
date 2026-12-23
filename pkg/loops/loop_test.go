@@ -402,3 +402,43 @@ func TestLoop100A(t *testing.T) {
 		require.Equal(t, "segment(per) does not repeat as specified times", err.Error())
 	})
 }
+
+// TestLoop_ValidateOptionalRuleAcceptValues checks that Validate, like Parse,
+// skips an optional segment rule when an element with accepted values does not
+// match. The optional HL rule requires HL02 and accepts HL03 "23".
+func TestLoop_ValidateOptionalRuleAcceptValues(t *testing.T) {
+	loopRule := rules.LoopRule{
+		Segments: rules.SegmentSetRule{
+			0: rules.SegmentRule{
+				Name: "HL",
+				Mask: rules.MASK_OPTIONAL,
+				Elements: rules.ElementSetRule{
+					"02": {Mask: rules.MASK_REQUIRED},
+					"03": {AcceptValues: []string{"23"}},
+				},
+			},
+			1: rules.SegmentRule{
+				Name: "HL",
+				Mask: rules.MASK_REQUIRED,
+				Elements: rules.ElementSetRule{
+					"02": {Mask: rules.MASK_OPTIONAL},
+					"03": {AcceptValues: []string{"20"}},
+				},
+			},
+		},
+		Mask: rules.MASK_REQUIRED,
+		Name: "TEST",
+	}
+
+	// HL*1**20*1 belongs to the second rule. It parses, so it must validate.
+	loop := NewLoop(&loopRule)
+	_, err := loop.Parse("HL*1**20*1~")
+	require.NoError(t, err)
+	require.NoError(t, loop.Validate(nil))
+
+	// HL*1**23*1 belongs to the optional rule, and HL02 is empty.
+	loop = NewLoop(&loopRule)
+	_, err = loop.Parse("HL*1**23*1~")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse hl's element (02), the element is required")
+}

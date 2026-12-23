@@ -81,7 +81,7 @@ func (r *CompositeLoop) Validate(loopRule *rules.LoopRule) error {
 			}
 
 			if err = r.SubLoops[passIndex].Validate(&rule); err != nil {
-				if (repeatIdx == 0 && rules.IsMaskRequired(rule.Mask)) || hasRequiredElementError(err) {
+				if (repeatIdx == 0 && rules.IsMaskRequired(rule.Mask)) || (hasRequiredElementError(err) && loopMatchesAcceptValues(err, &rule)) {
 					util.AppendErrorStack(err, r.SubLoops[passIndex].Name())
 					return err
 				}
@@ -220,4 +220,18 @@ func matchRequiredElementErrorLoop(err error, data string, rule *rules.LoopRule,
 	}
 
 	return false, found
+}
+
+// loopMatchesAcceptValues reports whether the segment which failed matches the
+// accepted values of the segment rules of the loop rule which have the same
+// segment name, in the loop or in a loop in it. It checks the segment which
+// Validate recorded in the error, the same way Parse checks the segment line.
+// If the segment does not match, it belongs to another rule. If the segment
+// which failed is not known, the result is true, and the error is kept.
+func loopMatchesAcceptValues(err error, rule *rules.LoopRule) bool {
+	obj, ok := err.(*util.ErrorObject)
+	if !ok || obj.Segment == "" {
+		return true
+	}
+	return isRequiredElementErrorOfLoop(err, "", rule)
 }

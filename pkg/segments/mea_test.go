@@ -115,7 +115,7 @@ func TestForMEA_EmptyRequiredElement(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, 15, read)
 
-	seg.SetFieldByIndex("03", "")
+	require.NoError(t, seg.SetFieldByIndex("03", ""))
 	err = seg.Validate(nil)
 	require.Error(t, err)
 	require.Equal(t, "mea's element (03) has invalid value, the element is required", err.Error())

@@ -69,7 +69,12 @@ func (r *Loop) Validate(setRules *rules.SegmentSetRule) error {
 			}
 
 			if err := r.Segments[passIndex].Validate(&rule.Elements); err != nil {
-				if (repeatIdx == 0 && rules.IsMaskRequired(rule.Mask)) || hasRequiredElementError(err) {
+				if (repeatIdx == 0 && rules.IsMaskRequired(rule.Mask)) || (hasRequiredElementError(err) && segmentMatchesAcceptValues(r.Segments[passIndex], rule)) {
+					// Keep the segment which failed, so that a parent loop can
+					// check the accepted values of that segment.
+					if obj, ok := err.(*util.ErrorObject); ok && obj.Segment == "" {
+						obj.Segment = strings.TrimSuffix(r.Segments[passIndex].String(), util.GetSegmentTerminator())
+					}
 					return err
 				}
 				break
@@ -227,3 +232,39 @@ const (
 	requiredElementReason  = "the element is required"
 	missingComponentReason = "doesn't enough input string"
 )
+
+// segmentMatchesAcceptValues reports whether the elements of the segment match
+// the accepted values of the rule. An empty element matches. If an element with
+// accepted values has a different value, the segment belongs to another rule.
+func segmentMatchesAcceptValues(segment segments.SegmentInterface, rule *rules.SegmentRule) bool {
+	for idx, elemRule := range rule.Elements {
+		if len(elemRule.AcceptValues) == 0 {
+			continue
+		}
+		field := segment.GetFieldByIndex(idx)
+		if field == nil {
+			continue
+		}
+		// Compare only string elements. A composite element is not compared,
+		// and the segment is treated as a match for it.
+		text, isString := field.(string)
+		if !isString {
+			continue
+		}
+		value := strings.TrimSpace(text)
+		if value == "" {
+			continue
+		}
+		matched := false
+		for _, accepted := range elemRule.AcceptValues {
+			if value == strings.TrimSpace(accepted) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+	return true
+}
