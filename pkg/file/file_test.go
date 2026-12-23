@@ -8,6 +8,7 @@ import (
 	"bufio"
 	"bytes"
 	"errors"
+	"fmt"
 	"github.com/moov-io/x12/rules/rule_5010_835"
 	rule_5010_837d "github.com/moov-io/x12/rules/rule_5010_837d"
 	rule "github.com/moov-io/x12/rules/rule_5010_837p"
@@ -18,6 +19,7 @@ import (
 	"testing"
 	"testing/iotest"
 
+	"github.com/moov-io/x12/pkg/rules"
 	"github.com/stretchr/testify/require"
 )
 
@@ -571,4 +573,86 @@ func TestRule837D_EmptyRequiredElements(t *testing.T) {
 	require.NoError(t, parse837D(build(insertAfter("SV3*AD:D1110", "K3*LINE DATA"))))
 	require.NoError(t, parse837D(build(insertAfter("SV3*AD:D1110", "HCP*00*100"))))
 	require.NoError(t, parse837D(build(insertAfter("PRV*PE", "HCP*00*100"))))
+}
+
+// twoBillingProviderLoops returns the example file with the billing provider
+// hierarchy (loop 2000A and the loops in it) repeated a second time. The HL
+// numbers of the second hierarchy start at 11.
+func twoBillingProviderLoops(t *testing.T, path string) string {
+	t.Helper()
+
+	bs, err := os.ReadFile(path)
+	require.NoError(t, err)
+	segs := strings.Split(strings.TrimSuffix(strings.NewReplacer("\r", "", "\n", "").Replace(string(bs)), "~"), "~")
+
+	start, se, st := -1, -1, -1
+	for i, seg := range segs {
+		if strings.HasPrefix(seg, "HL*1**20") && start < 0 {
+			start = i
+		}
+		if strings.HasPrefix(seg, "SE*") {
+			se = i
+		}
+		if strings.HasPrefix(seg, "ST*") {
+			st = i
+		}
+	}
+	require.True(t, start > 0 && se > start && st >= 0)
+
+	out := append([]string{}, segs[:se]...)
+	for _, seg := range segs[start:se] {
+		if strings.HasPrefix(seg, "HL*") {
+			p := strings.Split(seg, "*")
+			id, err := strconv.Atoi(p[1])
+			require.NoError(t, err)
+			parent := p[2]
+			if parent != "" {
+				n, err := strconv.Atoi(parent)
+				require.NoError(t, err)
+				parent = strconv.Itoa(n + 10)
+			}
+			seg = strings.Join([]string{"HL", strconv.Itoa(id + 10), parent, p[3], p[4]}, "*")
+		}
+		out = append(out, seg)
+	}
+	// The segments from ST to SE, and SE itself.
+	out = append(out, fmt.Sprintf("SE*%d*%s", len(out)-st+1, strings.Split(segs[se], "*")[2]))
+	out = append(out, segs[se+1:]...)
+	return strings.Join(out, "~") + "~"
+}
+
+// TestFile_ValidateTwoBillingProviderLoops checks that Validate accepts an 837P
+// file and an 837D file which have two billing provider HL loops. The HL of
+// loop 2000A has an empty HL02. Validate must not report it as a required
+// element of another HL rule.
+func TestFile_ValidateTwoBillingProviderLoops(t *testing.T) {
+	cases := []struct {
+		name string
+		path string
+		rule *rules.InterchangeRule
+	}{
+		{"837P", "../../examples/example_5010_837p/sample.txt", &rule.InterchangeRule},
+		{"837D", "../../examples/example_5010_837d/sample.txt", &rule_5010_837d.InterchangeRule},
+	}
+
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := twoBillingProviderLoops(t, tc.path)
+
+			f := NewFile(tc.rule)
+			require.NoError(t, f.Parse(NewScanner(strings.NewReader(raw))))
+
+			transaction := &f.Interchanges[0].FunctionalGroups[0].TransactionSets[0].Composite
+			billing := 0
+			for _, sub := range transaction.SubLoops {
+				if sub.Name() == "2000A" {
+					billing++
+				}
+			}
+			require.Equal(t, 2, billing)
+
+			require.NoError(t, transaction.Validate(nil))
+			require.NoError(t, f.Validate())
+		})
+	}
 }
