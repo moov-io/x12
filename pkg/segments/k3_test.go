@@ -82,3 +82,26 @@ func TestForK3(t *testing.T) {
 		require.Equal(t, in, seg.String())
 	})
 }
+
+func TestForK3_EmptyRequiredElement(t *testing.T) {
+	rule := rules.ElementSetRule{
+		"01": {Mask: rules.MASK_REQUIRED},
+	}
+
+	seg := NewK3(&rule)
+	read, err := seg.Parse("K3*~")
+	require.Error(t, err)
+	require.Equal(t, "unable to parse k3's element (01), the element is required", err.Error())
+	require.Equal(t, 0, read)
+
+	seg.SetFieldByIndex("01", "")
+	err = seg.Validate(nil)
+	require.Error(t, err)
+	require.Equal(t, "k3's element (01) has invalid value, the element is required", err.Error())
+
+	// Without a rule, K301 is optional
+	seg = NewK3(nil)
+	read, err = seg.Parse("K3*~")
+	require.NoError(t, err)
+	require.Equal(t, 4, read)
+}

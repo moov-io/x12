@@ -99,7 +99,7 @@ func (r *CTP) Parse(data string, args ...string) (int, error) {
 					r.Field05 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 

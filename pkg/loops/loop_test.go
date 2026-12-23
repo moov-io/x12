@@ -92,7 +92,7 @@ func TestLoop100A(t *testing.T) {
 
 		loop.Segments = append(loop.Segments, segments.NewNM1(nil), segments.NewPER(nil))
 		require.Error(t, loop.Validate(nil))
-		require.Equal(t, "nm1's element (01) has invalid value, the element contains unexpected value", loop.Validate(nil).Error())
+		require.Equal(t, "nm1's element (01) has invalid value, the element is required", loop.Validate(nil).Error())
 		require.Equal(t, "NM1*********~PER****~", loop.String())
 
 	})

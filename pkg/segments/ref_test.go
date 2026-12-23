@@ -27,8 +27,9 @@ func TestForREF(t *testing.T) {
 
 		in = "REF*3*~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse ref's element (02), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "REF*3~"
 		read, err = seg.Parse(in)
@@ -54,7 +55,7 @@ func TestForREF(t *testing.T) {
 
 		require.Equal(t, "REF**~", seg.String())
 
-		in := "REF*3*~"
+		in := "REF*3*8~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

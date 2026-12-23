@@ -6,6 +6,9 @@ package loops
 
 import (
 	"bytes"
+	"strconv"
+	"strings"
+
 	"github.com/moov-io/x12/pkg/rules"
 	"github.com/moov-io/x12/pkg/segments"
 	"github.com/moov-io/x12/pkg/util"
@@ -66,7 +69,7 @@ func (r *Loop) Validate(setRules *rules.SegmentSetRule) error {
 			}
 
 			if err := r.Segments[passIndex].Validate(&rule.Elements); err != nil {
-				if repeatIdx == 0 && rules.IsMaskRequired(rule.Mask) {
+				if (repeatIdx == 0 && rules.IsMaskRequired(rule.Mask)) || hasRequiredElementError(err) {
 					return err
 				}
 				break
@@ -114,7 +117,7 @@ func (r *Loop) Parse(data string, args ...string) (int, error) {
 
 			size, err := segment.Parse(data[read:], args...)
 			if err != nil {
-				if repeatIdx == 0 && rules.IsMaskRequired(rule.Mask) {
+				if (repeatIdx == 0 && rules.IsMaskRequired(rule.Mask)) || isRequiredElementErrorOfSegment(err, data[read:], rule, args...) {
 					util.AppendErrorSegmentLine(err, data[read:], args...)
 					return 0, err
 				}
@@ -159,3 +162,68 @@ func (r Loop) DumpStructInfo(level int) []util.ElementInfo {
 
 	return selfDumps
 }
+
+// isRequiredElementErrorOfSegment reports whether the segment in data failed
+// because a required element is empty, and the segment is the segment of the
+// rule. Loops and segments which the rule marks optional are told apart by the
+// values of their elements. For example, the HL segment of loop 2000C has HL03
+// "23", and HL02 is checked before HL03. If an element with accepted values has
+// a different value, the segment belongs to another rule, and the loop skips it.
+func isRequiredElementErrorOfSegment(err error, data string, rule *rules.SegmentRule, args ...string) bool {
+	if !hasRequiredElementError(err) {
+		return false
+	}
+
+	length := util.GetRecordSize(data, args...)
+	if length < 0 {
+		return true
+	}
+	elements := strings.Split(strings.TrimSuffix(data[:length], util.GetSegmentTerminator(args...)), util.DataElementSeparator)
+
+	for idx, elemRule := range rule.Elements {
+		if len(elemRule.AcceptValues) == 0 {
+			continue
+		}
+		i, convErr := strconv.Atoi(idx)
+		if convErr != nil || i >= len(elements) {
+			continue
+		}
+		value := strings.TrimSpace(elements[i])
+		if value == "" {
+			continue
+		}
+		matched := false
+		for _, accepted := range elemRule.AcceptValues {
+			if value == strings.TrimSpace(accepted) {
+				matched = true
+				break
+			}
+		}
+		if !matched {
+			return false
+		}
+	}
+
+	return true
+}
+
+// hasRequiredElementError reports whether a segment failed because a required
+// element is empty. The segments put the reason of the element error in the
+// message of the segment error.
+func hasRequiredElementError(err error) bool {
+	if err == nil {
+		return false
+	}
+	msg := err.Error()
+	if strings.HasSuffix(msg, requiredElementReason) {
+		return true
+	}
+	// A composite element which is in the input, but which does not have a
+	// required component, gives "doesn't enough input string".
+	return strings.Contains(msg, "unable to parse ") && strings.HasSuffix(msg, missingComponentReason)
+}
+
+const (
+	requiredElementReason  = "the element is required"
+	missingComponentReason = "doesn't enough input string"
+)

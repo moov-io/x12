@@ -28,8 +28,9 @@ func TestForBHT(t *testing.T) {
 
 		in = "BHT*0019*00*101654*20130709**~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse bht's element (05), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "BHT*0019*00*101654*20130709*1058~"
 		read, err = seg.Parse(in)

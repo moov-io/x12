@@ -17,24 +17,26 @@ func TestForHL(t *testing.T) {
 
 		in := "HL*HC*85-0858585**20130709~"
 		read, err := seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse hl's element (03), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "HL*HC*85-0858585**20130709*~"
 		read, err = seg.Parse(in)
 		require.Error(t, err)
-		require.Equal(t, "hl segment can't parse all input data", err.Error())
+		require.Equal(t, "unable to parse hl's element (03), the element is required", err.Error())
 		require.Equal(t, 0, read)
 
 		in = "HL*HC*85-0858585**~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse hl's element (03), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "HL*HC*85-0858585*~"
 		read, err = seg.Parse(in)
 		require.Error(t, err)
-		require.Equal(t, "unable to parse hl's element (04), doesn't enough input string", err.Error())
+		require.Equal(t, "unable to parse hl's element (03), the element is required", err.Error())
 		require.Equal(t, 0, read)
 
 		in = "HL"
@@ -55,7 +57,7 @@ func TestForHL(t *testing.T) {
 
 		require.Equal(t, "HL****~", seg.String())
 
-		in := "HL*HC*85-0858585**20130709~"
+		in := "HL*HC*85-0858585*20*20130709~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

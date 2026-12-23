@@ -155,16 +155,15 @@ func GetRecordSize(line string, args ...string) int {
 
 func ValidateField(data any, spec rules.ElementRule, mask string) error {
 	mask = rules.GetMask(spec.Mask, mask)
-	dataStr := strings.TrimSpace(fmt.Sprintf("%v", data))
+	rawStr := fmt.Sprintf("%v", data)
+	dataStr := strings.TrimSpace(rawStr)
 
 	switch mask {
-	/*
-		case rules.MASK_REQUIRED:
-			if dataStr == "" {
-				// TODO
-				return errors.New("the element is require")
-			}
-	*/
+	case rules.MASK_REQUIRED:
+		// Compare without trimming so that space-padded fixed fields (ISA02, ISA04) are valid.
+		if rawStr == "" {
+			return errors.New("the element is required")
+		}
 
 	case rules.MASK_NOTUSED:
 		// TODO

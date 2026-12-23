@@ -17,18 +17,20 @@ func TestForTS3(t *testing.T) {
 
 		in := "TS3*0019*00***~"
 		read, err := seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse ts3's element (03), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "TS3*0019*00****************~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse ts3's element (03), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "TS3*0019*00***********************~"
 		read, err = seg.Parse(in)
 		require.Error(t, err)
-		require.Equal(t, "ts3 segment can't parse all input data", err.Error())
+		require.Equal(t, "unable to parse ts3's element (03), the element is required", err.Error())
 		require.Equal(t, 0, read)
 
 		in = "BH*"
@@ -49,7 +51,7 @@ func TestForTS3(t *testing.T) {
 
 		require.Equal(t, "TS3*****~", seg.String())
 
-		in := "TS3*0019*00***~"
+		in := "TS3*0019*00*20130709*4*5~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

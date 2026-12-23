@@ -28,8 +28,9 @@ func TestForGE(t *testing.T) {
 
 		in = "GE*3*~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse ge's element (02), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "GE*3~"
 		read, err = seg.Parse(in)
@@ -55,7 +56,7 @@ func TestForGE(t *testing.T) {
 
 		require.Equal(t, "GE**~", seg.String())
 
-		in := "GE*3*~"
+		in := "GE*3*101654~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

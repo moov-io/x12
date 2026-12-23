@@ -193,11 +193,12 @@ func TestForHI(t *testing.T) {
 
 		err = seg.SetFieldByIndex("08", nil)
 		require.NoError(t, err)
+		// HI08 is optional, but its component 02 is required, so HI08 without it is an error
 		in = "HI*composite1:1*composite2:1*composite3:1*composite4:1*composite5:1*composite6:1*composite7:7*composite8~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, 105, read)
-		require.Equal(t, "HI*composite1:1*composite2:1*composite3:1*composite4:1*composite5:1*composite6:1*composite7:7~", seg.String())
+		require.Error(t, err)
+		require.Equal(t, "unable to parse hi's element (08), unable to parse healthcarecode's element (02), doesn't enough input string", err.Error())
+		require.Equal(t, 0, read)
 
 		err = seg.SetFieldByIndex("07", &HealthCareCode{})
 		require.NoError(t, err)

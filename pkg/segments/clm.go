@@ -119,7 +119,7 @@ func (r *CLM) Parse(data string, args ...string) (int, error) {
 					r.HealthCareServiceLocation = composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 
@@ -134,7 +134,7 @@ func (r *CLM) Parse(data string, args ...string) (int, error) {
 					r.RelatedCausesInformation = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 

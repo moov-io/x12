@@ -190,3 +190,23 @@ func TestForCLM(t *testing.T) {
 	})
 
 }
+
+func TestForCLM_EmptyRequiredElementValidate(t *testing.T) {
+	// CLM01 and CLM02 have no omitempty in the struct tag, so they are required
+	// when the rule gives no mask (the 5010 837P rule).
+	seg := NewCLM(nil).(*CLM)
+	_, err := seg.Parse("CLM*1029353-03*553.96***11:B:1*Y*A*Y*Y~")
+	require.NoError(t, err)
+	require.NoError(t, seg.Validate(nil))
+
+	seg.ClaimSubmitterIdentifier = ""
+	err = seg.Validate(nil)
+	require.Error(t, err)
+	require.Equal(t, "clm's element (01) has invalid value, the element is required", err.Error())
+
+	seg.ClaimSubmitterIdentifier = "1029353-03"
+	seg.MonetaryAmount = ""
+	err = seg.Validate(nil)
+	require.Error(t, err)
+	require.Equal(t, "clm's element (02) has invalid value, the element is required", err.Error())
+}

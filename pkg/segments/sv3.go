@@ -116,7 +116,7 @@ func (r *SV3) Parse(data string, args ...string) (int, error) {
 					r.Field1 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 
@@ -131,7 +131,7 @@ func (r *SV3) Parse(data string, args ...string) (int, error) {
 					r.Field4 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else if i == 11 {
@@ -145,7 +145,7 @@ func (r *SV3) Parse(data string, args ...string) (int, error) {
 					r.Field11 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else {

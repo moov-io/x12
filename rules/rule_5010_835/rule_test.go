@@ -591,3 +591,32 @@ func TestRule_Rejects(t *testing.T) {
 		})
 	}
 }
+
+func TestRule_EmptyRequiredElements(t *testing.T) {
+	for _, name := range []string{"sample1.txt", "sample2.txt"} {
+		_, err := parse(readSample(t, name))
+		require.NoError(t, err, name)
+	}
+
+	raw := readSample(t, "sample1.txt")
+
+	for _, tc := range []struct {
+		from string
+		to   string
+		want string
+	}{
+		// CLP01, the patient control number, is required
+		{"CLP*9999999*4", "CLP**4", "unable to parse clp's element (01), the element is required"},
+		// CLP04, the claim payment amount, is required in the 5010 835 rule
+		{"CLP*9999999*4*385.21*0*", "CLP*9999999*4*385.21**", "unable to parse clp's element (04), the element is required"},
+		// SVC02, the line item charge amount, is required
+		{"SVC*HC>97001*385.21", "SVC*HC>97001*", "unable to parse svc's element (02), the element is required"},
+	} {
+		changed := strings.Replace(raw, tc.from, tc.to, 1)
+		require.NotEqual(t, raw, changed, tc.from)
+
+		_, err := parse(changed)
+		require.Error(t, err, tc.to)
+		require.Contains(t, err.Error(), tc.want, tc.to)
+	}
+}

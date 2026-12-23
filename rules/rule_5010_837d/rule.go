@@ -99,6 +99,8 @@ var L2010AARule = rules.SegmentSetRule{
 			"05": {Mask: rules.MASK_OPTIONAL},
 			"06": {Mask: rules.MASK_NOTUSED},
 			"07": {Mask: rules.MASK_NOTUSED},
+			"08": {Mask: rules.MASK_OPTIONAL},
+			"09": {Mask: rules.MASK_OPTIONAL},
 		},
 	},
 	1: rules.SegmentRule{
@@ -113,7 +115,11 @@ var L2010AARule = rules.SegmentSetRule{
 		Name:        "N4",
 		Description: "BILLING PROVIDER CITY, STATE, ZIP CODE",
 		Mask:        rules.MASK_REQUIRED,
-		Elements:    rules.ElementSetRule{},
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+			"02": {Mask: rules.MASK_OPTIONAL},
+			"03": {Mask: rules.MASK_OPTIONAL},
+		},
 	},
 	3: rules.SegmentRule{
 		Name:        "REF",
@@ -139,6 +145,7 @@ var L2010AARule = rules.SegmentSetRule{
 		Mask:        rules.MASK_OPTIONAL,
 		Elements: rules.ElementSetRule{
 			"01": {AcceptValues: []string{"IC"}},
+			"02": {Mask: rules.MASK_OPTIONAL},
 			"03": {AcceptValues: []string{"EM", "FX", "TE"}},
 			"05": {AcceptValues: []string{"EM", "FX", "TE", "EX"}, Mask: rules.MASK_OPTIONAL},
 			"06": {Mask: rules.MASK_OPTIONAL},
@@ -176,7 +183,11 @@ var L2010ABRule = rules.SegmentSetRule{
 		Name:        "N4",
 		Description: "PAY-TO ADDRESS 2010AB",
 		Mask:        rules.MASK_REQUIRED,
-		Elements:    rules.ElementSetRule{},
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+			"02": {Mask: rules.MASK_OPTIONAL},
+			"03": {Mask: rules.MASK_OPTIONAL},
+		},
 	},
 }
 
@@ -208,7 +219,11 @@ var L2010ACRule = rules.SegmentSetRule{
 		Name:        "N4",
 		Description: "PAY-TO ADDRESS 2010AC",
 		Mask:        rules.MASK_REQUIRED,
-		Elements:    rules.ElementSetRule{},
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+			"02": {Mask: rules.MASK_OPTIONAL},
+			"03": {Mask: rules.MASK_OPTIONAL},
+		},
 	},
 	3: rules.SegmentRule{
 		Name:        "REF",
@@ -286,7 +301,11 @@ var L2010BARule = rules.SegmentSetRule{
 		Name:        "N4",
 		Description: "SUBSCRIBER ADDRESS 2010BA",
 		Mask:        rules.MASK_OPTIONAL,
-		Elements:    rules.ElementSetRule{},
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+			"02": {Mask: rules.MASK_OPTIONAL},
+			"03": {Mask: rules.MASK_OPTIONAL},
+		},
 	},
 	3: rules.SegmentRule{
 		Name:        "DMG",
@@ -343,7 +362,11 @@ var L2010BBRule = rules.SegmentSetRule{
 		Name:        "N4",
 		Description: "PAYER CITY, STATE, ZIP CODE",
 		Mask:        rules.MASK_OPTIONAL,
-		Elements:    rules.ElementSetRule{},
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+			"02": {Mask: rules.MASK_OPTIONAL},
+			"03": {Mask: rules.MASK_OPTIONAL},
+		},
 	},
 	3: rules.SegmentRule{
 		Name:        "REF",
@@ -557,7 +580,9 @@ var L2300Rule = rules.SegmentSetRule{
 		Name:        "K3",
 		Description: "FILE INFORMATION 2300",
 		Mask:        rules.MASK_OPTIONAL,
-		Elements:    rules.ElementSetRule{},
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+		},
 	},
 	19: rules.SegmentRule{
 		Name:        "NTE",
@@ -714,7 +739,10 @@ var L2300Rule = rules.SegmentSetRule{
 		Name:        "HCP",
 		Description: "CLAIM PRICING 2300",
 		Mask:        rules.MASK_OPTIONAL,
-		Elements:    rules.ElementSetRule{},
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+			"02": {Mask: rules.MASK_REQUIRED},
+		},
 	},
 }
 
@@ -1437,7 +1465,9 @@ var L2400Rule = rules.SegmentSetRule{
 		Description: "INFORMATION 2400",
 		Mask:        rules.MASK_OPTIONAL,
 		RepeatCount: 5,
-		Elements:    rules.ElementSetRule{},
+		Elements: rules.ElementSetRule{
+			"01": {Mask: rules.MASK_REQUIRED},
+		},
 	},
 	18: rules.SegmentRule{
 		Name:        "HCP",

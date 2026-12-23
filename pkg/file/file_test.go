@@ -9,6 +9,7 @@ import (
 	"bytes"
 	"errors"
 	"github.com/moov-io/x12/rules/rule_5010_835"
+	rule_5010_837d "github.com/moov-io/x12/rules/rule_5010_837d"
 	rule "github.com/moov-io/x12/rules/rule_5010_837p"
 	"os"
 	"path/filepath"
@@ -402,4 +403,172 @@ func TestFileReadError(t *testing.T) {
 	f := NewFile(&rule_5010_835.InterchangeRule)
 	err := f.Parse(NewScanner(iotest.ErrReader(errors.New("read failed"))))
 	require.ErrorContains(t, err, "read failed")
+}
+
+func TestRule837D_EmptyRequiredElements(t *testing.T) {
+	bs, err := os.ReadFile("../../examples/example_5010_837d/sample.txt")
+	require.NoError(t, err)
+	raw := strings.NewReplacer("\r", "", "\n", "").Replace(string(bs))
+
+	parse837D := func(in string) error {
+		f := NewFile(&rule_5010_837d.InterchangeRule)
+		if err := f.Parse(NewScanner(strings.NewReader(in))); err != nil {
+			return err
+		}
+		return f.Validate()
+	}
+	replace := func(from, to string) string {
+		out := strings.Replace(raw, from, to, 1)
+		require.NotEqual(t, raw, out, from)
+		return out
+	}
+
+	require.NoError(t, parse837D(raw))
+
+	// An empty required element is an error which names the element
+	for _, tc := range []struct {
+		from string
+		to   string
+		want string
+	}{
+		{"CLM*26403774*150", "CLM**150", "unable to parse clm's element (01), the element is required"},
+		{"CLM*26403774*150", "CLM*26403774*", "unable to parse clm's element (02), the element is required"},
+		{"BHT*0019*00*0123", "BHT**00*0123", "unable to parse bht's element (01), the element is required"},
+	} {
+		err := parse837D(replace(tc.from, tc.to))
+		require.Error(t, err, tc.to)
+		require.Contains(t, err.Error(), tc.want, tc.to)
+	}
+
+	// The N4 state and postal code are situational in loops 2010AA, 2010AB,
+	// 2010AC, 2010BA and 2010BB. The sample has the billing provider N4 (2010AA)
+	// and the patient N4 (2010CA), and the contact name (PER02) of loop 2010AA is
+	// situational. An empty value in them is accepted, as on master.
+	for _, in := range []string{
+		replace("N4*MIAMI*FL*33111~", "N4*LONDON**SW1A1AA*GB~"),
+		replace("N4*MIAMI*FL*33111~", "N4*LONDON*FL~"),
+		replace("N4*MIAMI*FL*33413~", "N4*LONDON**SW1A1AA*GB~"),
+	} {
+		require.NoError(t, parse837D(in))
+	}
+
+	perIn := replace("REF*EI*587654321~", "REF*EI*587654321~PER*IC**TE*7176149999~")
+	perIn = strings.Replace(perIn, "SE*31*3456~", "SE*32*3456~", 1)
+	require.NoError(t, parse837D(perIn))
+
+	// A file with two billing provider loops (2000A) is accepted
+	segs := strings.Split(strings.TrimSuffix(raw, "~"), "~")
+	head, body, tail := segs[:3], segs[3:len(segs)-3], segs[len(segs)-2:]
+	start := -1
+	for i, seg := range body {
+		if seg == "HL*1**20*1" {
+			start = i
+			break
+		}
+	}
+	require.GreaterOrEqual(t, start, 0)
+	second := append([]string{}, body[start:]...)
+	for i, seg := range second {
+		if strings.HasPrefix(seg, "HL*") {
+			parts := strings.Split(seg, "*")
+			id, err := strconv.Atoi(parts[1])
+			require.NoError(t, err)
+			parts[1] = strconv.Itoa(id + 3)
+			if parts[2] != "" {
+				parent, err := strconv.Atoi(parts[2])
+				require.NoError(t, err)
+				parts[2] = strconv.Itoa(parent + 3)
+			}
+			second[i] = strings.Join(parts, "*")
+		}
+	}
+	require.Equal(t, "HL*4**20*1", second[0])
+
+	build := func(b []string) string {
+		var buf strings.Builder
+		for _, seg := range head {
+			buf.WriteString(seg + "~")
+		}
+		for _, seg := range b {
+			buf.WriteString(seg + "~")
+		}
+		buf.WriteString("SE*" + strconv.Itoa(len(b)+2) + "*3456~")
+		for _, seg := range tail {
+			buf.WriteString(seg + "~")
+		}
+		return buf.String()
+	}
+	require.NoError(t, parse837D(build(append(append([]string{}, body...), second...))))
+
+	// An empty required element in the second billing provider is still an error
+	bad := append(append([]string{}, body...), second...)
+	found := false
+	for i := len(body); i < len(bad); i++ {
+		if strings.HasPrefix(bad[i], "CLM*") {
+			parts := strings.Split(bad[i], "*")
+			parts[1] = ""
+			bad[i] = strings.Join(parts, "*")
+			found = true
+			break
+		}
+	}
+	require.True(t, found)
+	err = parse837D(build(bad))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse clm's element (01), the element is required")
+
+	// The identification code qualifier (NM108) and the identifier (NM109) of the
+	// billing provider name (loop 2010AA) are situational.
+	bp := replace("NM1*85*2*DENTAL ASSOCIATES*****XX*1234567890~", "NM1*85*2*DENTAL ASSOCIATES~")
+	require.NoError(t, parse837D(bp))
+
+	// K301 is required in loops 2300 and 2400. HCP01 and HCP02 are required in
+	// loop 2300. The struct tags of K3 and HCP have omitempty, so the 837D rule
+	// sets these elements to REQUIRED.
+	segs = strings.Split(strings.TrimSuffix(raw, "~"), "~")
+	head, body, tail = segs[:3], segs[3:len(segs)-3], segs[len(segs)-2:]
+	insertAfter := func(prefix string, add ...string) []string {
+		last := -1
+		for i, seg := range body {
+			if strings.HasPrefix(seg, prefix) {
+				last = i
+			}
+		}
+		if last >= 0 {
+			i := last
+			out := append([]string{}, body[:i+1]...)
+			out = append(out, add...)
+			return append(out, body[i+1:]...)
+		}
+		for i, seg := range body {
+			if strings.HasPrefix(seg, prefix) {
+				out := append([]string{}, body[:i+1]...)
+				out = append(out, add...)
+				return append(out, body[i+1:]...)
+			}
+		}
+		require.FailNow(t, "segment not found", prefix)
+		return nil
+	}
+	for _, tc := range []struct {
+		prefix string
+		add    string
+		want   string
+	}{
+		{"DTP*472", "K3*", "unable to parse k3's element (01), the element is required"},
+		{"DTP*472", "K3", "unable to parse k3's element (01), doesn't enough input string"},
+		{"SV3*AD:D1110", "K3*", "unable to parse k3's element (01), the element is required"},
+		{"PRV*PE", "HCP**100", "unable to parse hcp's element (01), the element is required"},
+		{"PRV*PE", "HCP*00*", "unable to parse hcp's element (02), the element is required"},
+	} {
+		err := parse837D(build(insertAfter(tc.prefix, tc.add)))
+		require.Error(t, err, tc.add)
+		require.Contains(t, err.Error(), tc.want, tc.add)
+	}
+	for _, add := range [][]string{{"K3*STATE DATA"}} {
+		require.NoError(t, parse837D(build(insertAfter("DTP*472", add...))), add)
+	}
+	require.NoError(t, parse837D(build(insertAfter("SV3*AD:D1110", "K3*LINE DATA"))))
+	require.NoError(t, parse837D(build(insertAfter("SV3*AD:D1110", "HCP*00*100"))))
+	require.NoError(t, parse837D(build(insertAfter("PRV*PE", "HCP*00*100"))))
 }

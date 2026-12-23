@@ -123,10 +123,14 @@ func FillCompositeLoopWithRule(loop *CompositeLoop) {
 	seg11.SetFieldByIndex("01", "41")
 	seg11.SetFieldByIndex("02", "2")
 	seg11.SetFieldByIndex("08", "46")
+	seg11.SetFieldByIndex("03", "NAME")
+	seg11.SetFieldByIndex("09", "123456789")
 	seg12 := segments.NewPER(&testSegRule1.Get(1).Elements)
 	seg12.SetFieldByIndex("01", "IC")
 	seg12.SetFieldByIndex("03", "TE")
 	seg12.SetFieldByIndex("05", "EM")
+	seg12.SetFieldByIndex("02", "CONTACT")
+	seg12.SetFieldByIndex("04", "8005551212")
 
 	l1000a := NewLoop(&testComplexRule)
 	l1000a.Segments = []segments.SegmentInterface{seg11, seg12}
@@ -136,10 +140,14 @@ func FillCompositeLoopWithRule(loop *CompositeLoop) {
 	seg21.SetFieldByIndex("01", "42")
 	seg21.SetFieldByIndex("02", "2")
 	seg21.SetFieldByIndex("08", "46")
+	seg21.SetFieldByIndex("03", "NAME")
+	seg21.SetFieldByIndex("09", "123456789")
 	seg22 := segments.NewPER(&testSegRule2.Get(1).Elements)
 	seg22.SetFieldByIndex("01", "IC")
 	seg22.SetFieldByIndex("03", "TE")
 	seg22.SetFieldByIndex("05", "EM")
+	seg22.SetFieldByIndex("02", "CONTACT")
+	seg22.SetFieldByIndex("04", "8005551212")
 
 	l1001a := NewLoop(&testComplexRule)
 	l1001a.Segments = []segments.SegmentInterface{seg21, seg22}
@@ -152,10 +160,14 @@ func FillCompositeLoopWithRule(loop *CompositeLoop) {
 	seg31.SetFieldByIndex("01", "43")
 	seg31.SetFieldByIndex("02", "2")
 	seg31.SetFieldByIndex("08", "46")
+	seg31.SetFieldByIndex("03", "NAME")
+	seg31.SetFieldByIndex("09", "123456789")
 	seg32 := segments.NewPER(&testSegRule3.Get(1).Elements)
 	seg32.SetFieldByIndex("01", "IC")
 	seg32.SetFieldByIndex("03", "TE")
 	seg32.SetFieldByIndex("05", "EM")
+	seg32.SetFieldByIndex("02", "CONTACT")
+	seg32.SetFieldByIndex("04", "8005551212")
 
 	l1002a := NewLoop(&testComplexRule)
 	l1002a.Segments = []segments.SegmentInterface{seg31, seg32}

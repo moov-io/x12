@@ -28,8 +28,9 @@ func TestForNM1(t *testing.T) {
 
 		in = "NM1*85*2*INDIAN HEALTH HOSPITAL******~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse nm1's element (08), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "NM1*85*2*INDIAN HEALTH HOSPITAL*****XX~"
 		read, err = seg.Parse(in)

@@ -8,11 +8,13 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strconv"
 	"strings"
 	"testing"
 
 	"github.com/moov-io/x12/pkg/file"
 	"github.com/moov-io/x12/pkg/loops"
+	"github.com/moov-io/x12/pkg/segments"
 	"github.com/moov-io/x12/pkg/util"
 	"github.com/stretchr/testify/require"
 )
@@ -1394,4 +1396,207 @@ func TestRule_ClaimConditions(t *testing.T) {
 	// The conditions come before the diagnoses, not after
 	_, err = parse(build(t, after(t, body, "HI*", 1, "CRC*ZZ*Y*ST")))
 	require.Error(t, err)
+}
+
+func TestRule_EmptyRequiredElements(t *testing.T) {
+	raw := readSample(t)
+	_, err := parse(raw)
+	require.NoError(t, err)
+
+	// CLM01, the patient control number, is required. The rule uses the mask of the CLM struct tag.
+	changed := strings.Replace(raw, "CLM*1029353-03*553.96", "CLM**553.96", 1)
+	require.NotEqual(t, raw, changed)
+
+	_, err = parse(changed)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse clm's element (01), the element is required")
+
+	// CLM02, the total claim charge amount, is required
+	changed = strings.Replace(raw, "CLM*1029353-03*553.96", "CLM*1029353-03*", 1)
+	_, err = parse(changed)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse clm's element (02), the element is required")
+
+	// K301 and MEA03 are required in the rule
+	_, body, _ := sampleParts(t)
+	for _, tc := range []struct {
+		segment string
+		want    string
+	}{
+		{"K3*", "unable to parse k3's element (01), the element is required"},
+		{"MEA*TR*R1*", "unable to parse mea's element (03), the element is required"},
+		{"MEA**R1*12.5", "unable to parse mea's element (01), the element is required"},
+	} {
+		_, err := parse(build(t, after(t, body, "DTP*472", 1, tc.segment)))
+		require.Error(t, err, tc.segment)
+		require.Contains(t, err.Error(), tc.want, tc.segment)
+	}
+
+	// The same segments with values are accepted
+	_, err = parse(build(t, after(t, body, "DTP*472", 1, "MEA*TR*R1*12.5", "K3*STATE DATA 1")))
+	require.NoError(t, err)
+
+	// A required element which is not in the input, K3~, is an error which names K301
+	_, err = parse(build(t, after(t, body, "DTP*472", 1, "K3~")))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse k3's element (01), doesn't enough input string")
+
+	// A required component of a composite element is required when the composite is in the input,
+	// also when the composite element is optional (HI02, CLM11)
+	for _, tc := range []struct {
+		from string
+		to   string
+		want string
+	}{
+		{"HI*BK<6268*BF<78930~", "HI*BK<6268*<78930~", "unable to parse hi's element (02), unable to parse healthcarecode's element (01), the element is required"},
+		{"HI*BK<6268*BF<78930~", "HI*BK<6268*BF<~", "unable to parse hi's element (02), unable to parse healthcarecode's element (02), doesn't enough input string"},
+		{"CLM*1029353-03*553.96***11<B<1*Y*A*Y*Y~", "CLM*1029353-03*553.96***11<B<1*Y*A*Y*Y*P*<AA~", "unable to parse clm's element (11), unable to parse relatedcausesinformation's element (01), the element is required"},
+	} {
+		changed := strings.Replace(raw, tc.from, tc.to, 1)
+		require.NotEqual(t, raw, changed, tc.from)
+
+		_, err := parse(changed)
+		require.Error(t, err, tc.to)
+		require.Contains(t, err.Error(), tc.want, tc.to)
+	}
+
+	// An optional composite element which is not in the input is accepted
+	_, err = parse(strings.Replace(raw, "HI*BK<6268*BF<78930~", "HI*BK<6268~", 1))
+	require.NoError(t, err)
+
+	// A file with two billing provider loops (2000A) is valid. The second billing
+	// provider starts with HL*..**20*1, and loop 2000C, which the parser tries
+	// before it, requires HL02 and has HL03 "23".
+	_, body, _ = sampleParts(t)
+	start := index(t, body, "HL*1**20*1", 1)
+	block := body[start:]
+	second := make([]string, len(block))
+	for i, seg := range block {
+		second[i] = seg
+		if strings.HasPrefix(seg, "HL*") {
+			parts := strings.Split(seg, "*")
+			id, err := strconv.Atoi(parts[1])
+			require.NoError(t, err)
+			parts[1] = strconv.Itoa(id + 9)
+			if parts[2] != "" {
+				parent, err := strconv.Atoi(parts[2])
+				require.NoError(t, err)
+				parts[2] = strconv.Itoa(parent + 9)
+			}
+			second[i] = strings.Join(parts, "*")
+		}
+	}
+	require.Equal(t, "HL*10**20*1", second[0])
+
+	_, err = parse(build(t, append(append([]string{}, body...), second...)))
+	require.NoError(t, err)
+
+	// An empty required element in the second billing provider is still an error
+	bad := append(append([]string{}, body...), second...)
+	for i := len(body); i < len(bad); i++ {
+		if strings.HasPrefix(bad[i], "CLM*") {
+			parts := strings.Split(bad[i], "*")
+			parts[1] = ""
+			bad[i] = strings.Join(parts, "*")
+			break
+		}
+	}
+	_, err = parse(build(t, bad))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse clm's element (01), the element is required")
+
+	// The contact name (PER02) of the submitter contact (loop 1000A) is situational.
+	// The rule sets it to OPTIONAL, so an empty contact name is accepted.
+	changed = strings.Replace(raw, "PER*IC*CUSTOMER SOLUTIONS*", "PER*IC**", 1)
+	require.NotEqual(t, raw, changed)
+	_, err = parse(changed)
+	require.NoError(t, err)
+
+	// The pay-to address loop (2010AB) is optional, and its first segment (NM1)
+	// is optional. An empty required element in it is an error which names the element.
+	changed = strings.Replace(raw, "NM1*87*2~N3*P O BOX 63146~N4*CHARLOTTE*NC*282633146", "N3*P O BOX 63146~N4**NC*282633146", 1)
+	require.NotEqual(t, raw, changed)
+	_, err = parse(changed)
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse n4's element (01), the element is required")
+
+	// An empty required element in a segment of a nested optional loop is an
+	// error which names the element. Loop 2300 has REF segments of its own,
+	// which do not accept G2, and loop 2310B has the REF*G2 segment.
+	for _, tc := range []struct {
+		from string
+		to   string
+	}{
+		{"REF*G2*00228498B~", "REF*G2*~"},
+		{"REF*1G*T32418~", "REF*1G*~"},
+	} {
+		changed := strings.Replace(raw, tc.from, tc.to, 1)
+		require.NotEqual(t, raw, changed, tc.from)
+		_, err = parse(changed)
+		require.Error(t, err, tc.to)
+		require.Contains(t, err.Error(), "unable to parse ref's element (02), the element is required", tc.to)
+	}
+
+	// SV504 (rental price), SV505 (purchase price) and SV506 (frequency code) of
+	// the durable medical equipment service (SV5) are situational. A rental line
+	// has no purchase price, and a purchase line has no rental price.
+	_, body, _ = sampleParts(t)
+	for _, sv5 := range []string{
+		"SV5*HC<E0431*DA*30*200*500*1",
+		"SV5*HC<E0431*DA*30*200**1",
+		"SV5*HC<E0431*DA*30**500",
+		"SV5*HC<E0431*DA*30*200*500",
+	} {
+		_, err = parse(build(t, after(t, body, "SV1*HC<87086", 1, sv5)))
+		require.NoError(t, err, sv5)
+	}
+
+	// SV501, SV502 and SV503 are required
+	_, err = parse(build(t, after(t, body, "SV1*HC<87086", 1, "SV5*HC<E0431*DA**200*500*1")))
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse sv5's element (03), the element is required")
+
+	// The identification code qualifier (NM108) and the identifier (NM109) of the
+	// billing provider name (loop 2010AA) are situational. The rule sets them to
+	// OPTIONAL, so a billing provider without an identifier is accepted.
+	for _, nm1 := range []string{"NM1*85*2*BILLING PROVIDER~", "NM1*85*2*BILLING PROVIDER*****~"} {
+		changed := strings.Replace(raw, "NM1*85*2*BILLING PROVIDER*****XX*1215954003~", nm1, 1)
+		require.NotEqual(t, raw, changed, nm1)
+		_, err = parse(changed)
+		require.NoError(t, err, nm1)
+	}
+}
+
+func TestRule_EmptyRequiredElementValidate(t *testing.T) {
+	raw := readSample(t)
+	f := file.NewFile(&InterchangeRule)
+	require.NoError(t, f.Parse(file.NewScanner(strings.NewReader(raw))))
+	require.NoError(t, f.Validate())
+
+	// Clear CLM01 of each claim in the parsed file. CLM is optional in loop 2300.
+	// Validate must still name the element.
+	cleared := 0
+	var walk func(l *loops.CompositeLoop)
+	walk = func(l *loops.CompositeLoop) {
+		for i := range l.Loop.Segments {
+			if c, ok := l.Loop.Segments[i].(*segments.CLM); ok {
+				c.ClaimSubmitterIdentifier = ""
+				cleared++
+			}
+		}
+		for i := range l.SubLoops {
+			walk(&l.SubLoops[i])
+		}
+	}
+	for i := range f.Interchanges {
+		for j := range f.Interchanges[i].FunctionalGroups {
+			for k := range f.Interchanges[i].FunctionalGroups[j].TransactionSets {
+				walk(&f.Interchanges[i].FunctionalGroups[j].TransactionSets[k].Composite)
+			}
+		}
+	}
+	require.Greater(t, cleared, 0)
+	err := f.Validate()
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "clm's element (01) has invalid value, the element is required")
 }
