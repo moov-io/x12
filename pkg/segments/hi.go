@@ -160,7 +160,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation1 = composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 2:
@@ -168,7 +168,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation2 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 3:
@@ -176,7 +176,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation3 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 4:
@@ -184,7 +184,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation4 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 5:
@@ -192,7 +192,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation5 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 6:
@@ -200,7 +200,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation6 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 7:
@@ -208,7 +208,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation7 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 8:
@@ -216,7 +216,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation8 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 9:
@@ -224,7 +224,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation9 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 10:
@@ -232,7 +232,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation10 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 11:
@@ -240,7 +240,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation11 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			case 12:
@@ -248,7 +248,7 @@ func (r *HI) Parse(data string, args ...string) (int, error) {
 					r.HealthCareCodeInformation12 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			}

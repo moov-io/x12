@@ -17,13 +17,14 @@ func TestForLQ(t *testing.T) {
 
 		in := "LQ**~"
 		read, err := seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse lq's element (01), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "LQ***~"
 		read, err = seg.Parse(in)
 		require.Error(t, err)
-		require.Equal(t, "lq segment can't parse all input data", err.Error())
+		require.Equal(t, "unable to parse lq's element (01), the element is required", err.Error())
 		require.Equal(t, 0, read)
 
 		in = "DT~"
@@ -39,7 +40,7 @@ func TestForLQ(t *testing.T) {
 
 		require.Equal(t, "LQ**~", seg.String())
 
-		in := "LQ*11:B:1*~"
+		in := "LQ*11:B:1*2~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

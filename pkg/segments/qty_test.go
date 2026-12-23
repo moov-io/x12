@@ -17,13 +17,15 @@ func TestForQTY(t *testing.T) {
 
 		in := "QTY**~"
 		read, err := seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse qty's element (01), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "QTY****~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse qty's element (01), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "DMT~"
 		read, err = seg.Parse(in)
@@ -38,7 +40,7 @@ func TestForQTY(t *testing.T) {
 
 		require.Equal(t, "QTY**~", seg.String())
 
-		in := "QTY*11:B:1*~"
+		in := "QTY*11:B:1*2~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

@@ -323,3 +323,15 @@ func returnRead(read int, data, name string, args ...string) (int, error) {
 
 	return read, nil
 }
+
+// isRequiredComponentError reports whether a composite element is in the input,
+// but one of its required components is empty. An optional composite element
+// which is not in the input is omitted. An optional composite element which is
+// in the input, but has an empty required component, is an error.
+func isRequiredComponentError(value string, err error) bool {
+	if value == "" || err == nil {
+		return false
+	}
+	// A required component which is not in the input gives "doesn't enough input string".
+	return strings.HasSuffix(err.Error(), "the element is required") || strings.HasSuffix(err.Error(), "doesn't enough input string")
+}

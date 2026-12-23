@@ -28,8 +28,9 @@ func TestForSE(t *testing.T) {
 
 		in = "SE*3*~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse se's element (02), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "SE*3~"
 		read, err = seg.Parse(in)
@@ -55,7 +56,7 @@ func TestForSE(t *testing.T) {
 
 		require.Equal(t, "SE**~", seg.String())
 
-		in := "SE*3*~"
+		in := "SE*3*0001~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

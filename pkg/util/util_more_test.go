@@ -402,3 +402,17 @@ func TestGetStructName(t *testing.T) {
 		})
 	}
 }
+
+func TestValidateField_Required(t *testing.T) {
+	required := rules.ElementRule{Mask: rules.MASK_REQUIRED}
+
+	require.EqualError(t, ValidateField("", required, ""), "the element is required")
+	require.EqualError(t, ValidateField("", rules.ElementRule{}, rules.MASK_REQUIRED), "the element is required")
+	require.NoError(t, ValidateField(" ", required, ""))
+	require.NoError(t, ValidateField("          ", required, ""))
+	require.NoError(t, ValidateField("A", required, ""))
+
+	// A rule mask has priority over the default mask
+	require.NoError(t, ValidateField("", rules.ElementRule{Mask: rules.MASK_OPTIONAL}, rules.MASK_REQUIRED))
+	require.NoError(t, ValidateField("", rules.ElementRule{Mask: rules.MASK_NOTUSED}, rules.MASK_REQUIRED))
+}

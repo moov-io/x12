@@ -61,12 +61,12 @@ func TestForSVD(t *testing.T) {
 		read, err := seg.Parse(in)
 		require.Error(t, err)
 		require.Equal(t, 0, read)
-		require.Equal(t, "unable to parse svd's element (03), unable to parse procedureidentifier's element (01), doesn't enough input string", err.Error())
+		require.Equal(t, "unable to parse svd's element (01), the element is required", err.Error())
 
 		read, err = seg.Parse(in, util.SegmentTerminator, "<")
 		require.Error(t, err)
 		require.Equal(t, 0, read)
-		require.Equal(t, "unable to parse svd's element (03), unable to parse procedureidentifier's element (01), doesn't enough input string", err.Error())
+		require.Equal(t, "unable to parse svd's element (01), the element is required", err.Error())
 	})
 
 	t.Run("parsing and encoding of svd segment with specified rule", func(t *testing.T) {

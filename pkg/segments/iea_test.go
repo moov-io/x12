@@ -28,8 +28,9 @@ func TestForIEA(t *testing.T) {
 
 		in = "IEA*3*~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse iea's element (02), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "IEA*3~"
 		read, err = seg.Parse(in)
@@ -55,7 +56,7 @@ func TestForIEA(t *testing.T) {
 
 		require.Equal(t, "IEA**~", seg.String())
 
-		in := "IEA*3*~"
+		in := "IEA*3*000101654~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

@@ -123,10 +123,14 @@ func FillCompositeLoopWithRule(loop *CompositeLoop) {
 	seg11.SetFieldByIndex("01", "41")
 	seg11.SetFieldByIndex("02", "2")
 	seg11.SetFieldByIndex("08", "46")
+	seg11.SetFieldByIndex("03", "NAME")
+	seg11.SetFieldByIndex("09", "123456789")
 	seg12 := segments.NewPER(&testSegRule1.Get(1).Elements)
 	seg12.SetFieldByIndex("01", "IC")
 	seg12.SetFieldByIndex("03", "TE")
 	seg12.SetFieldByIndex("05", "EM")
+	seg12.SetFieldByIndex("02", "CONTACT")
+	seg12.SetFieldByIndex("04", "8005551212")
 
 	l1000a := NewLoop(&testComplexRule)
 	l1000a.Segments = []segments.SegmentInterface{seg11, seg12}
@@ -136,10 +140,14 @@ func FillCompositeLoopWithRule(loop *CompositeLoop) {
 	seg21.SetFieldByIndex("01", "42")
 	seg21.SetFieldByIndex("02", "2")
 	seg21.SetFieldByIndex("08", "46")
+	seg21.SetFieldByIndex("03", "NAME")
+	seg21.SetFieldByIndex("09", "123456789")
 	seg22 := segments.NewPER(&testSegRule2.Get(1).Elements)
 	seg22.SetFieldByIndex("01", "IC")
 	seg22.SetFieldByIndex("03", "TE")
 	seg22.SetFieldByIndex("05", "EM")
+	seg22.SetFieldByIndex("02", "CONTACT")
+	seg22.SetFieldByIndex("04", "8005551212")
 
 	l1001a := NewLoop(&testComplexRule)
 	l1001a.Segments = []segments.SegmentInterface{seg21, seg22}
@@ -152,10 +160,14 @@ func FillCompositeLoopWithRule(loop *CompositeLoop) {
 	seg31.SetFieldByIndex("01", "43")
 	seg31.SetFieldByIndex("02", "2")
 	seg31.SetFieldByIndex("08", "46")
+	seg31.SetFieldByIndex("03", "NAME")
+	seg31.SetFieldByIndex("09", "123456789")
 	seg32 := segments.NewPER(&testSegRule3.Get(1).Elements)
 	seg32.SetFieldByIndex("01", "IC")
 	seg32.SetFieldByIndex("03", "TE")
 	seg32.SetFieldByIndex("05", "EM")
+	seg32.SetFieldByIndex("02", "CONTACT")
+	seg32.SetFieldByIndex("04", "8005551212")
 
 	l1002a := NewLoop(&testComplexRule)
 	l1002a.Segments = []segments.SegmentInterface{seg31, seg32}
@@ -244,4 +256,187 @@ func TestCompositeLoop(t *testing.T) {
 		require.Equal(t, nil, loop.Validate(&rule))
 	})
 
+}
+
+// TestCompositeLoop_ValidateOptionalLoopAcceptValues checks that Validate of a
+// composite loop skips an optional child loop when an element with accepted
+// values does not match. The optional child loop requires HL02 and accepts
+// HL03 "23".
+func TestCompositeLoop_ValidateOptionalLoopAcceptValues(t *testing.T) {
+	child := func(level, hl02, mask string) rules.LoopRule {
+		return rules.LoopRule{
+			Segments: rules.SegmentSetRule{
+				0: rules.SegmentRule{
+					Name: "HL",
+					Mask: rules.MASK_REQUIRED,
+					Elements: rules.ElementSetRule{
+						"02": {Mask: hl02},
+						"03": {AcceptValues: []string{level}},
+					},
+				},
+			},
+			Mask: mask,
+			Name: "CHILD",
+		}
+	}
+	parent := rules.LoopRule{
+		Segments: rules.SegmentSetRule{
+			0: rules.SegmentRule{
+				Name: "NM1",
+				Mask: rules.MASK_REQUIRED,
+				Elements: rules.ElementSetRule{
+					"01": {AcceptValues: []string{"41"}},
+					"03": {Mask: rules.MASK_OPTIONAL},
+					"09": {Mask: rules.MASK_OPTIONAL},
+				},
+			},
+		},
+		Mask: rules.MASK_REQUIRED,
+		Name: "PARENT",
+		Composite: rules.LoopSetRule{
+			0: child("23", rules.MASK_REQUIRED, rules.MASK_OPTIONAL),
+			1: child("20", rules.MASK_OPTIONAL, rules.MASK_REQUIRED),
+		},
+	}
+	const nm1 = "NM1*41*2*CS*****46*133052274~"
+
+	// HL*1**20*1 belongs to the second child loop. It parses, so it must validate.
+	loop := NewCompositeLoop(&parent)
+	_, err := loop.Parse(nm1 + "HL*1**20*1~")
+	require.NoError(t, err)
+	require.Len(t, loop.SubLoops, 1)
+	require.NoError(t, loop.Validate(nil))
+
+	// HL*1**23*1 belongs to the optional child loop, and HL02 is empty.
+	loop = NewCompositeLoop(&parent)
+	_, err = loop.Parse(nm1 + "HL*1**23*1~")
+	require.Error(t, err)
+	require.Contains(t, err.Error(), "unable to parse hl's element (02), the element is required")
+}
+
+// TestCompositeLoop_ValidateTwoSegmentsOfSameName checks a child loop with two
+// HL segments. The first HL belongs to the required child loop rule, and the
+// second HL matches the accepted values of the optional child loop rule.
+func TestCompositeLoop_ValidateTwoSegmentsOfSameName(t *testing.T) {
+	parent := rules.LoopRule{
+		Segments: rules.SegmentSetRule{
+			0: rules.SegmentRule{
+				Name: "NM1",
+				Mask: rules.MASK_REQUIRED,
+				Elements: rules.ElementSetRule{
+					"01": {AcceptValues: []string{"41"}},
+					"03": {Mask: rules.MASK_OPTIONAL},
+					"09": {Mask: rules.MASK_OPTIONAL},
+				},
+			},
+		},
+		Mask: rules.MASK_REQUIRED,
+		Name: "PARENT",
+		Composite: rules.LoopSetRule{
+			0: rules.LoopRule{
+				Mask: rules.MASK_OPTIONAL,
+				Name: "CHILD",
+				Segments: rules.SegmentSetRule{
+					0: rules.SegmentRule{
+						Name: "HL",
+						Mask: rules.MASK_REQUIRED,
+						Elements: rules.ElementSetRule{
+							"02": {Mask: rules.MASK_REQUIRED},
+							"03": {AcceptValues: []string{"23"}},
+						},
+					},
+				},
+			},
+			1: rules.LoopRule{
+				Mask: rules.MASK_REQUIRED,
+				Name: "CHILD",
+				Segments: rules.SegmentSetRule{
+					0: rules.SegmentRule{
+						Name: "HL",
+						Mask: rules.MASK_REQUIRED,
+						Elements: rules.ElementSetRule{
+							"02": {Mask: rules.MASK_OPTIONAL},
+							"03": {AcceptValues: []string{"20"}},
+						},
+					},
+					1: rules.SegmentRule{
+						Name: "HL",
+						Mask: rules.MASK_OPTIONAL,
+						Elements: rules.ElementSetRule{
+							"02": {Mask: rules.MASK_OPTIONAL},
+							"03": {AcceptValues: []string{"23"}},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	loop := NewCompositeLoop(&parent)
+	_, err := loop.Parse("NM1*41*2*CS*****46*133052274~HL*1**20*1~HL*2*1*23*0~")
+	require.NoError(t, err)
+	require.Len(t, loop.SubLoops, 1)
+	require.NoError(t, loop.Validate(nil))
+}
+
+func TestCompositeLoop_ValidateTwoSegmentsOfSameNameEmptySecond(t *testing.T) {
+	parent := rules.LoopRule{
+		Segments: rules.SegmentSetRule{
+			0: rules.SegmentRule{
+				Name: "NM1",
+				Mask: rules.MASK_REQUIRED,
+				Elements: rules.ElementSetRule{
+					"01": {AcceptValues: []string{"41"}},
+					"03": {Mask: rules.MASK_OPTIONAL},
+					"09": {Mask: rules.MASK_OPTIONAL},
+				},
+			},
+		},
+		Mask: rules.MASK_REQUIRED,
+		Name: "PARENT",
+		Composite: rules.LoopSetRule{
+			0: rules.LoopRule{
+				Mask: rules.MASK_OPTIONAL,
+				Name: "CHILD",
+				Segments: rules.SegmentSetRule{
+					0: rules.SegmentRule{
+						Name: "HL",
+						Mask: rules.MASK_REQUIRED,
+						Elements: rules.ElementSetRule{
+							"02": {Mask: rules.MASK_REQUIRED},
+							"03": {AcceptValues: []string{"23"}},
+						},
+					},
+				},
+			},
+			1: rules.LoopRule{
+				Mask: rules.MASK_REQUIRED,
+				Name: "CHILD",
+				Segments: rules.SegmentSetRule{
+					0: rules.SegmentRule{
+						Name: "HL",
+						Mask: rules.MASK_REQUIRED,
+						Elements: rules.ElementSetRule{
+							"02": {Mask: rules.MASK_OPTIONAL},
+							"03": {AcceptValues: []string{"20"}},
+						},
+					},
+					1: rules.SegmentRule{
+						Name: "HL",
+						Mask: rules.MASK_OPTIONAL,
+						Elements: rules.ElementSetRule{
+							"02": {Mask: rules.MASK_OPTIONAL},
+							"03": {AcceptValues: []string{"23"}},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	loop := NewCompositeLoop(&parent)
+	_, err := loop.Parse("NM1*41*2*CS*****46*133052274~HL*1**20*1~HL*2**23*0~")
+	require.NoError(t, err)
+	require.Len(t, loop.SubLoops, 1)
+	require.NoError(t, loop.Validate(nil))
 }

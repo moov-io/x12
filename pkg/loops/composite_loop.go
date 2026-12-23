@@ -81,7 +81,7 @@ func (r *CompositeLoop) Validate(loopRule *rules.LoopRule) error {
 			}
 
 			if err = r.SubLoops[passIndex].Validate(&rule); err != nil {
-				if repeatIdx == 0 && rules.IsMaskRequired(rule.Mask) {
+				if (repeatIdx == 0 && rules.IsMaskRequired(rule.Mask)) || (hasRequiredElementError(err) && loopMatchesAcceptValues(err, &rule)) {
 					util.AppendErrorStack(err, r.SubLoops[passIndex].Name())
 					return err
 				}
@@ -134,7 +134,7 @@ func (r *CompositeLoop) Parse(data string, args ...string) (int, error) {
 				line = data[read:]
 				r.SubLoops = append(r.SubLoops, *newChild)
 			} else {
-				if repeatIdx == 0 && rules.IsMaskRequired(rule.Mask) {
+				if (repeatIdx == 0 && rules.IsMaskRequired(rule.Mask)) || isRequiredElementErrorOfLoop(err, line, &rule, args...) {
 					return 0, err
 				}
 				break
@@ -169,4 +169,69 @@ func (r CompositeLoop) DumpStructInfo(level int) []util.ElementInfo {
 	}
 
 	return selfDumps
+}
+
+// isRequiredElementErrorOfLoop reports whether a segment of the child loop, or
+// of a loop in it, failed because a required element is empty, and the segment
+// which failed is a segment of that rule. Loops are told apart by the values of
+// their elements. If an element with accepted values has a different value, the
+// segment belongs to another loop, and the parent loop skips it.
+func isRequiredElementErrorOfLoop(err error, data string, rule *rules.LoopRule, args ...string) bool {
+	if !hasRequiredElementError(err) {
+		return false
+	}
+	matched, found := matchRequiredElementErrorLoop(err, data, rule, args...)
+	if found {
+		return matched
+	}
+	// The segment is not in the rule. Keep the error.
+	return true
+}
+
+// matchRequiredElementErrorLoop reports whether a segment rule of the loop, or
+// of a loop in it, has the name of the segment which failed and accepts the
+// values of that segment. found is true when a segment rule has that name.
+func matchRequiredElementErrorLoop(err error, data string, rule *rules.LoopRule, args ...string) (matched bool, found bool) {
+	// The segment which failed is in the error. If it is not, use the first segment.
+	line := data
+	if obj, ok := err.(*util.ErrorObject); ok && obj.Segment != "" {
+		line = obj.Segment + util.GetSegmentTerminator(args...)
+	}
+	name := strings.ToUpper(strings.SplitN(line, util.DataElementSeparator, 2)[0])
+
+	for index := 0; index < len(rule.Segments); index++ {
+		segRule := rule.Segments[index]
+		if strings.ToUpper(segRule.Name) != name {
+			continue
+		}
+		found = true
+		if isRequiredElementErrorOfSegment(err, line, &segRule, args...) {
+			return true, true
+		}
+	}
+
+	for index := 0; index < len(rule.Composite); index++ {
+		child := rule.Composite[index]
+		childMatched, childFound := matchRequiredElementErrorLoop(err, data, &child, args...)
+		if childMatched {
+			return true, true
+		}
+		found = found || childFound
+	}
+
+	return false, found
+}
+
+// loopMatchesAcceptValues reports whether the segment which failed matches the
+// accepted values of the segment rules of the loop rule which have the same
+// segment name, in the loop or in a loop in it. It checks the segment which
+// Validate recorded in the error, the same way Parse checks the segment line.
+// If the segment does not match, it belongs to another rule. If the segment
+// which failed is not known, the result is true, and the error is kept.
+func loopMatchesAcceptValues(err error, rule *rules.LoopRule) bool {
+	obj, ok := err.(*util.ErrorObject)
+	if !ok || obj.Segment == "" {
+		return true
+	}
+	return isRequiredElementErrorOfLoop(err, "", rule)
 }

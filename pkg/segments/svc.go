@@ -99,7 +99,7 @@ func (r *SVC) Parse(data string, args ...string) (int, error) {
 
 				if _, parseErr := composite.Parse(value, args...); parseErr == nil {
 					r.Field1 = composite
-				} else if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				} else if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 
@@ -111,7 +111,7 @@ func (r *SVC) Parse(data string, args ...string) (int, error) {
 
 				if _, parseErr := composite.Parse(value, args...); parseErr == nil {
 					r.Field6 = &composite
-				} else if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				} else if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else {

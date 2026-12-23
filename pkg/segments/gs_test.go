@@ -17,24 +17,26 @@ func TestForGS(t *testing.T) {
 
 		in := "GS*HC*85-0858585**20130709*1058*101654*X*005010X222A1~"
 		read, err := seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse gs's element (03), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "GS*HC*85-0858585**20130709*1058*101654*X*005010X222A1*~"
 		read, err = seg.Parse(in)
 		require.Error(t, err)
-		require.Equal(t, "gs segment can't parse all input data", err.Error())
+		require.Equal(t, "unable to parse gs's element (03), the element is required", err.Error())
 		require.Equal(t, 0, read)
 
 		in = "GS*HC*85-0858585**20130709*1058*101654**~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse gs's element (03), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "GS*HC*85-0858585**20130709*1058*101654*X~"
 		read, err = seg.Parse(in)
 		require.Error(t, err)
-		require.Equal(t, "unable to parse gs's element (08), doesn't enough input string", err.Error())
+		require.Equal(t, "unable to parse gs's element (03), the element is required", err.Error())
 		require.Equal(t, 0, read)
 
 		in = "GS"
@@ -55,7 +57,7 @@ func TestForGS(t *testing.T) {
 
 		require.Equal(t, "GS********~", seg.String())
 
-		in := "GS*HC*85-0858585**20130709*1058*101654*X*005010X222A1~"
+		in := "GS*HC*85-0858585*RECV*20130709*1058*101654*X*005010X222A1~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)
@@ -74,11 +76,11 @@ func TestForGS(t *testing.T) {
 
 		seg := NewGS(&rule)
 
-		in := "GS*HC*85-0858585**20130709*1058*101654*X*005010X222A1~"
+		in := "GS*HC*85-0858585*RECV*20130709*1058*101654*X*005010X222A1~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)
-		require.Equal(t, "GS*HC*85-0858585**20130709*1058*101654~", seg.String())
+		require.Equal(t, "GS*HC*85-0858585*RECV*20130709*1058*101654~", seg.String())
 
 		seg.SetFieldByIndex("01", "HT")
 		err = seg.Validate(nil)

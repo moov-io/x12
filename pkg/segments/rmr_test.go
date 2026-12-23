@@ -17,13 +17,15 @@ func TestForRMR(t *testing.T) {
 
 		in := "RMR*85*2*INDIAN HEALTH HOSPITAL*~"
 		read, err := seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse rmr's element (04), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "RMR*85*2*INDIAN HEALTH HOSPITAL**~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse rmr's element (04), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "RMR*85*2*INDIAN HEALTH HOSPITAL~"
 		read, err = seg.Parse(in)
@@ -49,7 +51,7 @@ func TestForRMR(t *testing.T) {
 
 		require.Equal(t, "RMR****~", seg.String())
 
-		in := "RMR*85*2**~"
+		in := "RMR*85*2**100~"
 		read, err := seg.Parse(in)
 		require.NoError(t, err)
 		require.Equal(t, len(in), read)

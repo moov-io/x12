@@ -131,7 +131,7 @@ func (r *PLB) Parse(data string, args ...string) (int, error) {
 					r.MonetaryIdentification1 = composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else if i == 5 {
@@ -145,7 +145,7 @@ func (r *PLB) Parse(data string, args ...string) (int, error) {
 					r.MonetaryIdentification2 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else if i == 7 {
@@ -159,7 +159,7 @@ func (r *PLB) Parse(data string, args ...string) (int, error) {
 					r.MonetaryIdentification3 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else if i == 9 {
@@ -173,7 +173,7 @@ func (r *PLB) Parse(data string, args ...string) (int, error) {
 					r.MonetaryIdentification4 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else if i == 11 {
@@ -187,7 +187,7 @@ func (r *PLB) Parse(data string, args ...string) (int, error) {
 					r.MonetaryIdentification5 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else if i == 13 {
@@ -201,7 +201,7 @@ func (r *PLB) Parse(data string, args ...string) (int, error) {
 					r.MonetaryIdentification6 = &composite
 				}
 
-				if rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) && parseErr != nil {
+				if parseErr != nil && (rules.IsMaskRequired(rules.GetMask(rule.Mask, getFieldMask(r, i))) || isRequiredComponentError(value, parseErr)) {
 					return 0, util.NewParseSegmentError(name, idx, parseErr.Error())
 				}
 			} else {

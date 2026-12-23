@@ -27,8 +27,9 @@ func TestForDTM(t *testing.T) {
 
 		in = "DTM*0019*~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse dtm's element (02), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "DTM*0019~"
 		read, err = seg.Parse(in)

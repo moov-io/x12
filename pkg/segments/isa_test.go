@@ -28,8 +28,9 @@ func TestForISA(t *testing.T) {
 
 		in = "ISA*00* *00* *ZZ*85-0858585 *ZZ* *130709*1058*^*00501*000101654*1**~"
 		read, err = seg.Parse(in)
-		require.NoError(t, err)
-		require.Equal(t, len(in), read)
+		require.Error(t, err)
+		require.Equal(t, "unable to parse isa's element (15), the element is required", err.Error())
+		require.Equal(t, 0, read)
 
 		in = "ISA*00* *00* *ZZ*85-0858585 *ZZ* *130709*1058*^*00501*000101654*1*P~"
 		read, err = seg.Parse(in)
@@ -91,4 +92,22 @@ func TestForISA(t *testing.T) {
 		require.Equal(t, "unable to parse isa's element (01), the element contains unexpected value", err.Error())
 		require.Equal(t, 0, read)
 	})
+}
+
+func TestForISA_SpacePaddedRequiredElements(t *testing.T) {
+	// ISA02 and ISA04 are required fixed length fields. They are padded with spaces
+	// when they are not used, and spaces are a value.
+	seg := NewISA(nil)
+
+	in := "ISA*00*          *00*          *ZZ*85-0858585 *ZZ* *130709*1058*^*00501*000101654*1*P*:~"
+	read, err := seg.Parse(in)
+	require.NoError(t, err)
+	require.Equal(t, len(in), read)
+	require.NoError(t, seg.Validate(nil))
+
+	in = "ISA*00**00**ZZ*85-0858585 *ZZ* *130709*1058*^*00501*000101654*1*P*:~"
+	read, err = seg.Parse(in)
+	require.Error(t, err)
+	require.Equal(t, "unable to parse isa's element (02), the element is required", err.Error())
+	require.Equal(t, 0, read)
 }

@@ -87,3 +87,36 @@ func TestForMEA(t *testing.T) {
 		require.Equal(t, in, seg.String())
 	})
 }
+
+func TestForMEA_EmptyRequiredElement(t *testing.T) {
+	rule := rules.ElementSetRule{
+		"01": {Mask: rules.MASK_REQUIRED},
+		"02": {Mask: rules.MASK_REQUIRED},
+		"03": {Mask: rules.MASK_REQUIRED},
+	}
+
+	for _, tc := range []struct {
+		in   string
+		want string
+	}{
+		{"MEA**R1*12.5~", "unable to parse mea's element (01), the element is required"},
+		{"MEA*TR**12.5~", "unable to parse mea's element (02), the element is required"},
+		{"MEA*TR*R1*~", "unable to parse mea's element (03), the element is required"},
+	} {
+		seg := NewMEA(&rule)
+		read, err := seg.Parse(tc.in)
+		require.Error(t, err, tc.in)
+		require.Equal(t, tc.want, err.Error(), tc.in)
+		require.Equal(t, 0, read, tc.in)
+	}
+
+	seg := NewMEA(&rule)
+	read, err := seg.Parse("MEA*TR*R1*12.5~")
+	require.NoError(t, err)
+	require.Equal(t, 15, read)
+
+	require.NoError(t, seg.SetFieldByIndex("03", ""))
+	err = seg.Validate(nil)
+	require.Error(t, err)
+	require.Equal(t, "mea's element (03) has invalid value, the element is required", err.Error())
+}
