@@ -621,10 +621,9 @@ func twoBillingProviderLoops(t *testing.T, path string) string {
 	return strings.Join(out, "~") + "~"
 }
 
-// TestFile_ValidateTwoBillingProviderLoops checks that Validate accepts an 837P
-// file and an 837D file which have two billing provider HL loops. The HL of
-// loop 2000A has an empty HL02. Validate must not report it as a required
-// element of another HL rule.
+// TestFile_ValidateTwoBillingProviderLoops checks that an 837P file and an 837D
+// file which have two billing provider HL loops parse, and that Validate of the
+// transaction loop and of the file returns no error.
 func TestFile_ValidateTwoBillingProviderLoops(t *testing.T) {
 	cases := []struct {
 		name string
