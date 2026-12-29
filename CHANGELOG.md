@@ -1,4 +1,11 @@
-## Unreleased
+## v0.3.1 (Released 2026-12-29)
+
+BUG FIXES
+
+- rules: the 5010 837D rule keeps the first name, middle name and suffix of the patient (loop 2010CA) and the third number of the submitter contact (`PER07` and `PER08` of loop 1000A). They were marked as not used, so they were left out when the file was written. The same happened to the suffix of a billing provider (loop 2010AA) and the first name, middle name and suffix of a supervising provider (loop 2310E) without an identifier (`NM108` and `NM109`), and to the state and postal code of the service facility of a line (loop 2420D) without a country code. `PER07` is now checked: a qualifier other than `EM`, `EX`, `FX` or `TE` is an error ([#88](https://github.com/moov-io/x12/pull/88))
+- rules: a service line of the 5010 837D rule takes up to 32 `TOO` segments, one for each tooth; a second one was rejected ([#88](https://github.com/moov-io/x12/pull/88))
+
+## v0.3.0 (Released 2026-12-24)
 
 BREAKING CHANGES
 
@@ -8,6 +15,12 @@ ADDITIONS
 
 - Add the LIN (item identification), CR2 (chiropractic certification), CR3 (durable medical equipment certification) and K3 (file information) segments. The 5010 837P rule used them, so a claim with a drug line (loop 2410), spinal manipulation (CR2) or equipment certification (CR3) was rejected. A 5010 837P claim has up to ten K3 segments
 - Add the MEA (measurements) and PS1 (purchased service information) segments. A 5010 837P service line (loop 2400) takes up to five test results (MEA), up to ten K3 segments and a purchased service (PS1), in the guide's order
+
+BUG FIXES
+
+- rules: a claim of the 5010 837P rule carries its conditions (`CRC`, loop 2300) between the ambulance transport and the diagnoses, as the guide lists them: up to three ambulance certifications (`07`), up to three vision conditions (`E1`, `E2`, `E3`), a homebound indicator (`75`) and an EPSDT referral (`ZZ`). A claim with any of them was rejected
+
+## v0.2.3 (Released 2026-12-22)
 
 BUG FIXES
 
@@ -21,9 +34,6 @@ BUG FIXES
 - rules: loop 2400 of the 5010 837P rule carries the segments which follow the dates (QTY, CN1, REF, AMT, NTE and HCP), so a service line with a line item control number (`REF*6R`) is accepted
 - rules: segments which the 5010 835 guide lists at one position are accepted in any order: the header REF, the payer PER, the claim NM1 after the patient, the claim REF and DTM, and the service REF. Each group has one entry with the combined max, so the engine no longer checks the max of each kind, that a technical contact (`PER*BL`) is among the payer contacts, or NM102 and NM108 by name. MIA and MOA are named inpatient and outpatient adjudication
 - rules: in a 5010 835, each loop 2000 starts with LX and each loop 2110 with SVC, as the guide requires. Without them, a segment past a limit started a new loop, so a service could have more than 99 CAS or LQ, and its DTM and REF limits did not hold
-- rules: a claim of the 5010 837P rule carries its conditions (`CRC`, loop 2300) between the ambulance transport and the diagnoses, as the guide lists them: up to three ambulance certifications (`07`), up to three vision conditions (`E1`, `E2`, `E3`), a homebound indicator (`75`) and an EPSDT referral (`ZZ`). A claim with any of them was rejected
-- rules: the 5010 837D rule keeps the first name, middle name and suffix of the patient (loop 2010CA) and the third number of the submitter contact (`PER07` and `PER08` of loop 1000A). They were marked as not used, so they were left out when the file was written. The same happened to the suffix of a billing provider (loop 2010AA) and the first name, middle name and suffix of a supervising provider (loop 2310E) without an identifier (`NM108` and `NM109`), and to the state and postal code of the service facility of a line (loop 2420D) without a country code. `PER07` is now checked: a qualifier other than `EM`, `EX`, `FX` or `TE` is an error
-- rules: a service line of the 5010 837D rule takes up to 32 `TOO` segments, one for each tooth; a second one was rejected
 
 ## v0.2.2 (Released 2026-12-17)
 
