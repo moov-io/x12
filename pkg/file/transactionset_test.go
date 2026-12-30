@@ -226,6 +226,23 @@ SE*191*000000533~`
 		require.Equal(t, data, newTransaction.String(util.SegmentTerminator, "<"))
 	})
 
+	t.Run("testing transaction set without optional SE", func(t *testing.T) {
+		data := strings.TrimSuffix(strings.ReplaceAll(raw, "\n", ""), "SE*191*000000533~")
+
+		setRule := rule.TransactionSetRule
+		setRule.SE.Mask = rules.MASK_OPTIONAL
+
+		newTransaction := NewTransactionSet(&setRule)
+
+		read, err := newTransaction.Parse(data, util.SegmentTerminator, "<")
+		require.NoError(t, err)
+		require.Equal(t, len(data), read)
+		require.Nil(t, newTransaction.SE)
+
+		require.NotPanics(t, func() { err = newTransaction.Validate(nil) })
+		require.NoError(t, err)
+	})
+
 }
 
 func TestTransactionSetRejectsNonNumericSegmentCount(t *testing.T) {
