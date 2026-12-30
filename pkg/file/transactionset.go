@@ -58,7 +58,7 @@ func (r *TransactionSet) Validate(transRule *rules.TransactionRule) error {
 
 	// Validating SE Segment
 	seRule := transRule.SE
-	{
+	if r.SE != nil {
 		err = r.SE.Validate(&seRule.Elements)
 		if err != nil && rules.IsMaskRequired(seRule.Mask) {
 			util.AppendErrorStack(err, util.GetStructName(r))
