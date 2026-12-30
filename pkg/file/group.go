@@ -129,7 +129,7 @@ func (r *FunctionalGroup) Parse(data string, args ...string) (int, error) {
 			r.TransactionSets = append(r.TransactionSets, *newTrans)
 		} else {
 			line := data[read:]
-			if len(r.TransactionSets) == 0 && (len(line) > 2 && line[0:2] == "ST") {
+			if len(line) > 2 && line[0:2] == "ST" {
 				util.AppendErrorStack(err, util.GetStructName(r))
 				return 0, err
 			}

@@ -230,6 +230,20 @@ IEA*1*000002120~`
 		require.Equal(t, data, newChange.String(util.SegmentTerminator, "<"))
 	})
 
+	t.Run("testing interchange reports the error of a later functional group", func(t *testing.T) {
+		data := strings.ReplaceAll(raw, "\n", "")
+		end := strings.Index(data, "IEA*")
+
+		second := strings.ReplaceAll(data[strings.Index(data, "GS*"):end], "2120~", "2121~")
+		second = strings.Replace(second, "BHT*0019*00*000017120*20120419*212550*CH~", "BHT*0019~", 1)
+
+		newChange := NewInterchange(&rule.InterchangeRule)
+
+		_, err := newChange.Parse(data[:end] + second + data[end:])
+		require.ErrorContains(t, err, "unable to parse bht's element (02)")
+		require.ErrorContains(t, err, "error segment line: 'BHT*0019~'")
+	})
+
 }
 
 func TestInterchangeRejectsNonNumericGroupCount(t *testing.T) {
