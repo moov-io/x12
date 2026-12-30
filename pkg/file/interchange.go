@@ -163,7 +163,7 @@ func (r *Interchange) Parse(data string) (int, error) {
 			r.FunctionalGroups = append(r.FunctionalGroups, *newTrans)
 		} else {
 			line := data[read:]
-			if len(r.FunctionalGroups) == 0 && (len(line) > 2 && line[0:2] == "GS") {
+			if len(line) > 2 && line[0:2] == "GS" {
 				return 0, util.UpdateErrorReason(err)
 			}
 		}

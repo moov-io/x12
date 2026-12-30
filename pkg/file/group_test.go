@@ -228,6 +228,19 @@ GE*1*2120~`
 		require.Equal(t, data, newGroup.String(util.SegmentTerminator, "<"))
 	})
 
+	t.Run("testing group reports the error of a later transaction set", func(t *testing.T) {
+		data := strings.ReplaceAll(raw, "\n", "")
+		end := strings.Index(data, "GE*")
+
+		second := strings.ReplaceAll(data[strings.Index(data, "ST*"):end], "000000533", "000000534")
+		second = strings.Replace(second, "BHT*0019*00*000017120*20120419*212550*CH~", "BHT*0019~", 1)
+
+		newGroup := NewGroup(&rule.GroupRule)
+
+		_, err := newGroup.Parse(data[:end]+second+data[end:], util.SegmentTerminator, "<")
+		require.ErrorContains(t, err, "unable to parse bht's element (02)")
+	})
+
 }
 
 func TestGroupRejectsNonNumericTransactionCount(t *testing.T) {
