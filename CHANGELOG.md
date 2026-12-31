@@ -1,3 +1,10 @@
+## v0.3.2 (Released 2026-12-31)
+
+BUG FIXES
+
+- file: report the error of a later transaction set or functional group instead of dropping it (#91)
+- file: skip the `SE` check for a transaction set that does not have an `SE` segment (#92)
+
 ## v0.3.1 (Released 2026-12-29)
 
 BUG FIXES
